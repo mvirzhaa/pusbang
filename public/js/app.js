@@ -3,3 +3,49 @@ document.addEventListener('submit', function (e) {
   var msg = e.target.getAttribute('data-confirm');
   if (msg && !window.confirm(msg)) e.preventDefault();
 });
+
+// Lightbox galeri: klik foto untuk memperbesar, klik video untuk memutar (YouTube).
+(function () {
+  var items = Array.prototype.slice.call(document.querySelectorAll('[data-gallery]'));
+  if (!items.length) return;
+  var dlg = document.createElement('dialog');
+  dlg.className = 'lightbox';
+  dlg.innerHTML = '<button type="button" class="lb-close" aria-label="Tutup">×</button>' +
+    '<button type="button" class="lb-nav lb-prev" aria-label="Sebelumnya">‹</button>' +
+    '<div class="lb-stage"></div><p class="lb-cap"></p>' +
+    '<button type="button" class="lb-nav lb-next" aria-label="Berikutnya">›</button>';
+  document.body.appendChild(dlg);
+  var stage = dlg.querySelector('.lb-stage'), cap = dlg.querySelector('.lb-cap'), idx = 0;
+
+  function show(i) {
+    idx = (i + items.length) % items.length;
+    var el = items[idx];
+    stage.textContent = '';
+    if (el.dataset.video) {
+      var f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(el.dataset.video) + '?autoplay=1&rel=0';
+      f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.allowFullscreen = true; f.title = el.dataset.title;
+      stage.appendChild(f);
+    } else {
+      var img = document.createElement('img');
+      img.src = el.dataset.src; img.alt = el.dataset.title;
+      stage.appendChild(img);
+    }
+    cap.textContent = el.dataset.title + (el.dataset.caption ? ' — ' + el.dataset.caption : '');
+    var many = items.length > 1;
+    dlg.querySelector('.lb-prev').hidden = dlg.querySelector('.lb-next').hidden = !many;
+  }
+  items.forEach(function (el, i) {
+    el.addEventListener('click', function () { show(i); if (!dlg.open) dlg.showModal(); });
+  });
+  dlg.querySelector('.lb-close').addEventListener('click', function () { dlg.close(); });
+  dlg.querySelector('.lb-prev').addEventListener('click', function () { show(idx - 1); });
+  dlg.querySelector('.lb-next').addEventListener('click', function () { show(idx + 1); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); }); // klik latar
+  dlg.addEventListener('close', function () { stage.textContent = ''; }); // hentikan video
+  dlg.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') show(idx - 1);
+    if (e.key === 'ArrowRight') show(idx + 1);
+  });
+})();

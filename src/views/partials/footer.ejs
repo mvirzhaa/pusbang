@@ -11,5 +11,6 @@
   <div class="container copy">© <%= new Date().getFullYear() %> <%= site.full_name %></div>
 </footer>
 <script src="<%= url('/js/app.js') %>" defer></script>
+<% if (typeof map !== 'undefined' && map) { %><script src="<%= url('/vendor/leaflet/leaflet.js') %>"></script><script src="<%= url('/js/map.js') %>" defer></script><% } %>
 </body>
 </html>

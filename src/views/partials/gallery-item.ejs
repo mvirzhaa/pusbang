@@ -1,7 +1,13 @@
-<% if (g.kind === 'video' && youtubeId(g.video_url)) { %>
-  <figure class="gitem"><iframe src="https://www.youtube-nocookie.com/embed/<%= youtubeId(g.video_url) %>" title="<%= g.title %>" loading="lazy" allowfullscreen></iframe><figcaption><%= g.title %></figcaption></figure>
-<% } else if (g.kind === 'video') { %>
+<% const vid = g.kind === 'video' ? youtubeId(g.video_url) : null; %>
+<% if (g.kind === 'video' && !vid) { %>
   <figure class="gitem"><a href="<%= /^https?:\/\//.test(g.video_url) ? g.video_url : '#' %>" target="_blank" rel="noopener"><div class="ph">▶</div></a><figcaption><%= g.title %></figcaption></figure>
 <% } else { %>
-  <figure class="gitem"><%- include('img', { src: g.image, alt: g.title }) %><figcaption><%= g.title %></figcaption></figure>
+  <figure class="gitem">
+    <button type="button" class="gbtn" data-gallery data-title="<%= g.title %>" data-caption="<%= g.caption || '' %>"
+      <% if (vid) { %>data-video="<%= vid %>"<% } else { %>data-src="<%= url('/uploads/images/' + g.image) %>"<% } %> aria-label="Buka <%= g.title %>">
+      <% if (vid) { %><img src="https://img.youtube.com/vi/<%= vid %>/hqdefault.jpg" alt="<%= g.title %>" loading="lazy"><span class="play">▶</span>
+      <% } else { %><%- include('img', { src: g.image, alt: g.title }) %><% } %>
+    </button>
+    <figcaption><%= g.title %></figcaption>
+  </figure>
 <% } %>

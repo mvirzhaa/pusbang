@@ -1,5 +1,5 @@
 <%- include('../partials/admin-head') %>
-<div class="login"><h1>Login Admin</h1>
+<div class="login"><img src="<%= url('/img/logo.png') %>" alt="" width="64" height="64"><h1>Login Admin</h1>
   <% if (error) { %><div class="alert err"><%= error %></div><% } %>
   <form method="post" action="<%= url('/admin/login') %>" class="form">
     <input type="hidden" name="_csrf" value="<%= csrf %>">

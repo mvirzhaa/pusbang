@@ -3,6 +3,12 @@
   <div class="detail-img"><%- include('partials/img', { src: k.photo, alt: k.name }) %></div>
   <h2>Profil dan Karakteristik</h2><p class="pre"><%= k.description %></p>
   <h2>Lokasi</h2><p class="pre"><%= k.location %></p>
+  <% if (k.latitude !== null && k.longitude !== null) { %>
+    <div class="map" data-khdtk-map data-single data-points="<%= JSON.stringify([{ slug: k.slug, name: k.name, latitude: k.latitude, longitude: k.longitude }]) %>" role="region" aria-label="Peta lokasi <%= k.name %>"></div>
+    <p class="muted">Koordinat: <%= k.latitude.toFixed(6) %>, <%= k.longitude.toFixed(6) %> ·
+      <a href="https://www.openstreetmap.org/?mlat=<%= k.latitude %>&mlon=<%= k.longitude %>#map=13/<%= k.latitude %>/<%= k.longitude %>" target="_blank" rel="noopener">Buka di OpenStreetMap</a> ·
+      <a href="https://www.google.com/maps?q=<%= k.latitude %>,<%= k.longitude %>" target="_blank" rel="noopener">Buka di Google Maps</a></p>
+  <% } %>
   <h2>Potensi Kawasan</h2><p class="pre"><%= k.potential %></p>
   <h2>Berita Terkait</h2>
   <% if (!news.length) { %><p class="muted">Belum ada berita untuk kawasan ini.</p><% } %>

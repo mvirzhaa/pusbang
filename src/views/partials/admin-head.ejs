@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title><%= title %> | Admin</title><link rel="stylesheet" href="<%= url('/css/style.css') %>"></head>
+<title><%= title %> | Admin</title><meta name="base-path" content="<%= basePath %>"><link rel="icon" type="image/png" href="<%= url('/img/logo.png') %>"><link rel="stylesheet" href="<%= url('/css/style.css') %>"></head>
 <body class="admin">
 <% if (typeof admin !== 'undefined') { %>
 <div class="adm-layout">
@@ -8,7 +8,7 @@
   <a class="brand" href="<%= url('/admin') %>"><strong>Admin</strong><small><%= admin %> (<%= role %>)</small></a>
   <a href="<%= url('/admin') %>">Dashboard</a><a href="<%= url('/admin/statistik') %>">Statistik</a>
   <span class="sep">Konten</span>
-  <% ['banners','announcements','articles','events','gallery','publications','khdtk','leaders'].forEach(k => { %><a href="<%= url('/admin/' + k) %>" class="<%= path.startsWith('/' + k) ? 'on' : '' %>"><%= R[k].label %></a><% }) %>
+  <% ['banners','announcements','articles','article_categories','events','gallery','gallery_categories','publications','khdtk','leaders'].forEach(k => { %><a href="<%= url('/admin/' + k) %>" class="<%= path === '/' + k || path.startsWith('/' + k + '/') ? 'on' : '' %>"><%= R[k].label %></a><% }) %>
   <span class="sep">Layanan</span><a href="<%= url('/admin/kunjungan') %>">Pengajuan Kunjungan</a>
   <% if (role === 'admin') { %><span class="sep">Sistem</span><a href="<%= url('/admin/pengaturan') %>">Pengaturan</a><a href="<%= url('/admin/pengguna') %>">Pengguna</a><% } %>
   <span class="sep"></span><a href="<%= url('/') %>" target="_blank">Lihat situs ↗</a>

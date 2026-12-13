@@ -35,9 +35,11 @@ const lorem = '[Placeholder] Isi artikel contoh. Ganti dengan konten resmi melal
   if (await empty('leaders'))
     await pool.query("INSERT INTO leaders(name,position,bio) VALUES ('Nama Kepala Pusat','Kepala Pusat','[Placeholder] Riwayat singkat dan karier.')");
   if (await empty('khdtk')) {
+    // Koordinat hanya contoh (placeholder); ganti lewat admin
+    const coords = [[-6.595, 106.816], [-7.25, 112.75], [-0.95, 100.35]];
     for (const [i, n] of ['KHDTK Contoh 1', 'KHDTK Contoh 2', 'KHDTK Contoh 3'].entries())
-      await pool.query('INSERT INTO khdtk(slug,name,summary,description,location,potential,sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-        ['khdtk-contoh-' + (i + 1), n, '[Placeholder] Ringkasan kawasan.', '[Placeholder] Profil dan karakteristik kawasan.', '[Placeholder] Lokasi kawasan.', '[Placeholder] Potensi kawasan.', i]);
+      await pool.query('INSERT INTO khdtk(slug,name,summary,description,location,potential,sort_order,latitude,longitude) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+        ['khdtk-contoh-' + (i + 1), n, '[Placeholder] Ringkasan kawasan.', '[Placeholder] Profil dan karakteristik kawasan.', '[Placeholder] Lokasi kawasan.', '[Placeholder] Potensi kawasan.', i, ...coords[i]]);
   }
   if (await empty('articles')) {
     const rows = [['Contoh siaran pers', 'siaran-pers'], ['Contoh berita Pusbang Mitigasi', 'berita-pusbang'], ['Contoh berita KHDTK', 'berita-khdtk']];

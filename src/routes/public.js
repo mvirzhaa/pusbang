@@ -8,7 +8,6 @@ const { uploadDir } = require('../uploads');
 const router = express.Router();
 const q = async (sql, p) => (await db.query(sql, p)).rows;
 const PER_PAGE = 9;
-const CATS = { 'siaran-pers': 'Siaran Pers', 'berita-pusbang': 'Berita Pusbang Mitigasi', 'berita-khdtk': 'Berita KHDTK' };
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(next);
 
 function pager(total, page) {
@@ -21,9 +20,15 @@ function youtubeId(url) {
   const m = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
   return m ? m[1] : null;
 }
-router.use((req, res, next) => { res.locals.CATS = CATS; res.locals.youtubeId = youtubeId; next(); });
+router.use(wrap(async (req, res, next) => {
+  const ac = await q('SELECT slug, name FROM article_categories ORDER BY sort_order, id');
+  res.locals.CATS = Object.fromEntries(ac.map(c => [c.slug, c.name]));
+  res.locals.youtubeId = youtubeId;
+  next();
+}));
 
 router.get('/', wrap(async (req, res) => {
+  res.locals.map = true;
   res.render('home', {
     title: 'Beranda',
     banners: await q('SELECT * FROM banners WHERE is_active ORDER BY sort_order, id DESC'),
@@ -32,6 +37,7 @@ router.get('/', wrap(async (req, res) => {
     news: await q('SELECT * FROM articles WHERE is_published ORDER BY published_at DESC, id DESC LIMIT 6'),
     events: await q('SELECT * FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 5'),
     khdtk: await q('SELECT * FROM khdtk ORDER BY sort_order, id LIMIT 6'),
+    khdtkPoints: await q('SELECT slug, name, summary, latitude, longitude FROM khdtk WHERE latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY sort_order, id'),
     gallery: await q('SELECT * FROM gallery ORDER BY created_at DESC, id DESC LIMIT 8'),
     pubs: await q('SELECT * FROM publications ORDER BY published_at DESC, id DESC LIMIT 4'),
   });
@@ -43,17 +49,20 @@ router.get('/profil', wrap(async (req, res) => {
 }));
 
 router.get('/khdtk', wrap(async (req, res) => {
-  res.render('khdtk', { title: 'KHDTK', list: await q('SELECT * FROM khdtk ORDER BY sort_order, id') });
+  const list = await q('SELECT * FROM khdtk ORDER BY sort_order, id');
+  res.locals.map = true;
+  res.render('khdtk', { title: 'KHDTK', list, khdtkPoints: list.filter(k => k.latitude !== null && k.longitude !== null) });
 }));
 router.get('/khdtk/:slug', wrap(async (req, res, next) => {
   const k = (await q('SELECT * FROM khdtk WHERE slug = $1', [req.params.slug]))[0];
   if (!k) return next();
+  res.locals.map = true;
   res.render('khdtk-detail', { title: k.name, k,
     news: await q('SELECT * FROM articles WHERE is_published AND khdtk_id = $1 ORDER BY published_at DESC LIMIT 6', [k.id]) });
 }));
 
 router.get('/berita', wrap(async (req, res) => {
-  const cat = CATS[req.query.kategori] ? req.query.kategori : null;
+  const CATS = res.locals.CATS, cat = CATS[req.query.kategori] ? req.query.kategori : null;
   const where = 'is_published' + (cat ? ' AND category = $1' : ''), params = cat ? [cat] : [];
   const total = (await q(`SELECT count(*)::int n FROM articles WHERE ${where}`, params))[0].n;
   const pg = pager(total, pageOf(req));
@@ -68,10 +77,13 @@ router.get('/berita/:slug', wrap(async (req, res, next) => {
 }));
 
 router.get('/galeri', wrap(async (req, res) => {
-  const total = (await q('SELECT count(*)::int n FROM gallery'))[0].n;
+  const cats = await q('SELECT slug, name FROM gallery_categories ORDER BY sort_order, id');
+  const cat = cats.find(c => c.slug === req.query.kategori) || null;
+  const where = cat ? 'WHERE category_id = (SELECT id FROM gallery_categories WHERE slug = $1)' : '', params = cat ? [cat.slug] : [];
+  const total = (await q(`SELECT count(*)::int n FROM gallery ${where}`, params))[0].n;
   const pg = pager(total, pageOf(req));
-  res.render('galeri', { title: 'Galeri', pg, base: req.app.locals.url('/galeri?'),
-    rows: await q(`SELECT * FROM gallery ORDER BY created_at DESC, id DESC LIMIT ${PER_PAGE} OFFSET ${pg.offset}`) });
+  res.render('galeri', { title: 'Galeri', pg, cats, cat: cat && cat.slug, base: req.app.locals.url('/galeri?' + (cat ? 'kategori=' + cat.slug + '&' : '')),
+    rows: await q(`SELECT * FROM gallery ${where} ORDER BY created_at DESC, id DESC LIMIT ${PER_PAGE} OFFSET ${pg.offset}`, params) });
 }));
 
 router.get('/publikasi', wrap(async (req, res) => {

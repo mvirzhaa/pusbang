@@ -1,8 +1,41 @@
 <%- include('../partials/admin-head') %>
-<h1>Statistik</h1>
-<div class="grid small"><div class="card"><h3><%= total %></h3><p>Total kunjungan halaman</p></div><div class="card"><h3><%= downloads %></h3><p>Total unduhan</p></div></div>
-<div class="grid"><div><h2>Kunjungan 14 hari terakhir</h2><table class="table"><% daily.forEach(d => { %><tr><td><%= new Date(d.day).toLocaleDateString('id-ID', { dateStyle: 'medium' }) %></td><td><%= d.n %></td></tr><% }) %></table></div>
-<div><h2>Halaman terpopuler (30 hari)</h2><table class="table"><% paths.forEach(p => { %><tr><td><%= p.path %></td><td><%= p.n %></td></tr><% }) %></table></div>
-<div><h2>Berita paling dibaca</h2><table class="table"><% articles.forEach(a => { %><tr><td><%= a.title %></td><td><%= a.views %></td></tr><% }) %></table></div>
-<div><h2>Publikasi paling diunduh</h2><table class="table"><% pubs.forEach(a => { %><tr><td><%= a.title %></td><td><%= a.downloads %></td></tr><% }) %></table></div></div>
+<div class="page-head"><h1>Statistik</h1><p class="muted">Ringkasan kunjungan website, pembacaan berita, dan unduhan publikasi.</p></div>
+
+<div class="kpis">
+  <div class="kpi"><span class="kpi-label">Kunjungan hari ini</span><strong><%= kpi.today.toLocaleString('id-ID') %></strong></div>
+  <div class="kpi"><span class="kpi-label">Kunjungan 30 hari</span><strong><%= kpi.d30.toLocaleString('id-ID') %></strong></div>
+  <div class="kpi"><span class="kpi-label">Total kunjungan</span><strong><%= kpi.total.toLocaleString('id-ID') %></strong></div>
+  <div class="kpi"><span class="kpi-label">Berita dibaca</span><strong><%= kpi.reads.toLocaleString('id-ID') %></strong></div>
+  <div class="kpi"><span class="kpi-label">Publikasi diunduh</span><strong><%= kpi.downloads.toLocaleString('id-ID') %></strong></div>
+</div>
+
+<section class="panel">
+  <h2>Kunjungan 14 hari terakhir</h2>
+  <% const max = Math.max(1, ...daily.map(d => d.n)); %>
+  <div class="chart" role="img" aria-label="Grafik batang kunjungan 14 hari terakhir">
+    <% daily.forEach(d => { const dt = new Date(d.day); %>
+      <div class="bar-col" title="<%= dt.toLocaleDateString('id-ID', { dateStyle: 'long' }) %>: <%= d.n %> kunjungan">
+        <span class="bar-val"><%= d.n %></span>
+        <div class="bar" style="height:<%= Math.max(d.n ? 3 : 0, Math.round(d.n / max * 100)) %>%"></div>
+        <span class="bar-day"><%= dt.getDate() %><small><%= dt.toLocaleDateString('id-ID', { month: 'short' }) %></small></span>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<div class="panels">
+  <% [['Halaman terpopuler (30 hari)', paths, 'path', 'kunjungan'], ['Berita paling dibaca', articles, 'title', 'dibaca'], ['Publikasi paling diunduh', pubs, 'title', 'unduhan']].forEach(blk => {
+       const rows = blk[1], top = Math.max(1, ...rows.map(r => r.n)); %>
+  <section class="panel">
+    <h2><%= blk[0] %></h2>
+    <% if (!rows.length) { %><p class="muted">Belum ada data.</p><% } %>
+    <ol class="rank">
+      <% rows.forEach(r => { %>
+        <li><div class="rank-top"><span class="rank-name" title="<%= r[blk[2]] %>"><%= r[blk[2]] %></span><strong><%= r.n.toLocaleString('id-ID') %></strong></div>
+          <div class="rank-bar"><i style="width:<%= Math.round(r.n / top * 100) %>%"></i></div></li>
+      <% }) %>
+    </ol>
+  </section>
+  <% }) %>
+</div>
 <%- include('../partials/admin-foot') %>

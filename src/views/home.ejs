@@ -27,6 +27,7 @@
   </aside>
 </div></section>
 <section class="section container"><h2>Jelajah KHDTK</h2><p><%= site.khdtk_intro %></p>
+  <% if (khdtkPoints.length) { %><div class="map" data-khdtk-map data-points="<%= JSON.stringify(khdtkPoints) %>" role="region" aria-label="Peta sebaran KHDTK"></div><p class="muted">Klik penanda pada peta untuk melihat detail KHDTK.</p><% } %>
   <div class="grid"><% khdtk.forEach(k => { %>
     <a class="card" href="<%= url('/khdtk/' + k.slug) %>"><%- include('partials/img', { src: k.photo, alt: k.name }) %><h3><%= k.name %></h3><p class="muted"><%= k.summary %></p></a>
   <% }) %></div><a class="btn" href="<%= url('/khdtk') %>">Lihat semua KHDTK</a></section>

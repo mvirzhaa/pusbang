@@ -6,7 +6,6 @@ const { upload, saveImage, saveDoc, removeFile } = require('../uploads');
 
 const router = express.Router();
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(next);
-const CATS = [['siaran-pers', 'Siaran Pers'], ['berita-pusbang', 'Berita Pusbang Mitigasi'], ['berita-khdtk', 'Berita KHDTK']];
 
 // Konfigurasi CRUD. table = nama tabel; list = kolom di tabel daftar; order = ORDER BY.
 const R = {
@@ -24,19 +23,27 @@ const R = {
   khdtk: { label: 'KHDTK', table: 'khdtk', order: 'sort_order, id', list: ['name', 'location'], slugFrom: 'name', fields: [
     { name: 'name', label: 'Nama KHDTK', type: 'text', required: true }, { name: 'photo', label: 'Foto', type: 'image', crop: true },
     { name: 'summary', label: 'Ringkasan (untuk daftar)', type: 'text' }, { name: 'description', label: 'Profil dan karakteristik', type: 'textarea' },
-    { name: 'location', label: 'Lokasi', type: 'textarea' }, { name: 'potential', label: 'Potensi kawasan', type: 'textarea' },
+    { name: 'location', label: 'Lokasi (alamat/keterangan)', type: 'textarea' }, { name: 'potential', label: 'Potensi kawasan', type: 'textarea' },
+    { name: 'latitude', label: 'Latitude (−90 s/d 90)', type: 'coord', min: -90, max: 90 },
+    { name: 'longitude', label: 'Longitude (−180 s/d 180)', type: 'coord', min: -180, max: 180 },
+    { name: '_map', label: 'Tentukan titik di peta', type: 'mappicker' },
     { name: 'sort_order', label: 'Urutan', type: 'number' }] },
   articles: { label: 'Berita', table: 'articles', order: 'published_at DESC, id DESC', list: ['title', 'category', 'published_at', 'is_published', 'views'], slugFrom: 'title', fields: [
-    { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'category', label: 'Kategori', type: 'select', options: CATS, required: true },
+    { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'category', label: 'Kategori', type: 'select', optionsFrom: 'article_categories', valueCol: 'slug', required: true },
     { name: 'khdtk_id', label: 'KHDTK terkait (opsional)', type: 'select', optionsFrom: 'khdtk', nullable: true },
     { name: 'published_at', label: 'Tanggal terbit', type: 'date' }, { name: 'image', label: 'Gambar utama', type: 'image', crop: true },
     { name: 'excerpt', label: 'Ringkasan', type: 'textarea' }, { name: 'body', label: 'Isi berita', type: 'textarea', rows: 12, required: true },
     { name: 'is_published', label: 'Terbitkan', type: 'checkbox' }] },
+  article_categories: { label: 'Kategori Berita', table: 'article_categories', order: 'sort_order, id', list: ['name', 'slug'], slugFrom: 'name', fields: [
+    { name: 'name', label: 'Nama kategori', type: 'text', required: true }, { name: 'sort_order', label: 'Urutan', type: 'number' }] },
+  gallery_categories: { label: 'Kategori Galeri', table: 'gallery_categories', order: 'sort_order, id', list: ['name', 'slug'], slugFrom: 'name', fields: [
+    { name: 'name', label: 'Nama kategori', type: 'text', required: true }, { name: 'sort_order', label: 'Urutan', type: 'number' }] },
   events: { label: 'Agenda', table: 'events', order: 'event_date DESC, id DESC', list: ['title', 'event_date', 'location'], fields: [
     { name: 'title', label: 'Nama kegiatan', type: 'text', required: true }, { name: 'event_date', label: 'Tanggal', type: 'date', required: true },
     { name: 'location', label: 'Lokasi', type: 'text' }, { name: 'description', label: 'Keterangan', type: 'textarea' }] },
   gallery: { label: 'Galeri', table: 'gallery', order: 'created_at DESC, id DESC', list: ['title', 'kind'], fields: [
     { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'kind', label: 'Jenis', type: 'select', options: [['foto', 'Foto'], ['video', 'Video (YouTube)']], required: true },
+    { name: 'category_id', label: 'Kategori galeri (opsional)', type: 'select', optionsFrom: 'gallery_categories', nullable: true },
     { name: 'image', label: 'Foto (untuk jenis Foto)', type: 'image', crop: true }, { name: 'video_url', label: 'Tautan YouTube (untuk jenis Video)', type: 'text' },
     { name: 'caption', label: 'Keterangan', type: 'textarea' }] },
   publications: { label: 'Publikasi', table: 'publications', order: 'published_at DESC, id DESC', list: ['title', 'category', 'published_at', 'downloads'], fields: [
@@ -87,13 +94,19 @@ router.get('/', wrap(async (req, res) => {
 
 router.get('/statistik', wrap(async (req, res) => {
   const q = async (s) => (await db.query(s)).rows;
+  const one = async (s) => (await q(s))[0].n;
   res.render('admin/stats', { title: 'Statistik',
-    daily: await q("SELECT day, sum(count)::int AS n FROM page_views WHERE day > CURRENT_DATE - 14 GROUP BY day ORDER BY day DESC"),
-    paths: await q("SELECT path, sum(count)::int AS n FROM page_views WHERE day > CURRENT_DATE - 30 GROUP BY path ORDER BY n DESC LIMIT 10"),
-    articles: await q('SELECT title, views FROM articles ORDER BY views DESC LIMIT 10'),
-    pubs: await q('SELECT title, downloads FROM publications ORDER BY downloads DESC LIMIT 10'),
-    total: (await q('SELECT COALESCE(sum(count),0)::int n FROM page_views'))[0].n,
-    downloads: (await q('SELECT COALESCE(sum(downloads),0)::int n FROM publications'))[0].n });
+    daily: await q(`SELECT d::date AS day, COALESCE(sum(pv.count),0)::int AS n
+      FROM generate_series(CURRENT_DATE - 13, CURRENT_DATE, '1 day') d LEFT JOIN page_views pv ON pv.day = d::date GROUP BY d ORDER BY d`),
+    paths: await q("SELECT path, sum(count)::int AS n FROM page_views WHERE day > CURRENT_DATE - 30 GROUP BY path ORDER BY n DESC LIMIT 8"),
+    articles: await q('SELECT title, views AS n FROM articles ORDER BY views DESC, id DESC LIMIT 8'),
+    pubs: await q('SELECT title, downloads AS n FROM publications ORDER BY downloads DESC, id DESC LIMIT 8'),
+    kpi: {
+      today: await one('SELECT COALESCE(sum(count),0)::int n FROM page_views WHERE day = CURRENT_DATE'),
+      d30: await one('SELECT COALESCE(sum(count),0)::int n FROM page_views WHERE day > CURRENT_DATE - 30'),
+      total: await one('SELECT COALESCE(sum(count),0)::int n FROM page_views'),
+      reads: await one('SELECT COALESCE(sum(views),0)::int n FROM articles'),
+      downloads: await one('SELECT COALESCE(sum(downloads),0)::int n FROM publications') } });
 }));
 
 // ---------- Pengaturan (admin) ----------
@@ -144,7 +157,7 @@ async function uniqueSlug(table, base) {
 async function withOptions(cfg) {
   const out = [];
   for (const f of cfg.fields) {
-    if (f.optionsFrom) out.push({ ...f, options: (await db.query(`SELECT id, name FROM ${f.optionsFrom} ORDER BY sort_order, id`)).rows.map(r => [r.id, r.name]) });
+    if (f.optionsFrom) out.push({ ...f, options: (await db.query(`SELECT ${f.valueCol || 'id'} AS v, name FROM ${f.optionsFrom} ORDER BY sort_order, id`)).rows.map(r => [r.v, r.name]) });
     else out.push(f);
   }
   return { ...cfg, fields: out };
@@ -177,6 +190,13 @@ router.post(`/:key(${KEYS})/simpan`, cfgOr404, upload.any(), csrfOk, wrap(async 
   const cols = [], vals = [], errors = [], toRemove = [];
   for (const f of cfg.fields) {
     const raw = String(body[f.name] ?? '').trim();
+    if (f.type === 'mappicker') continue;
+    if (f.type === 'coord') {
+      const raw2 = String(body[f.name] ?? '').trim().replace(',', '.');
+      const n = raw2 === '' ? null : Number(raw2);
+      if (n !== null && (!Number.isFinite(n) || n < f.min || n > f.max)) errors.push(`${f.label}: angka tidak valid.`);
+      cols.push(f.name); vals.push(n); continue;
+    }
     if (f.type === 'image') {
       const file = files[f.name];
       if (file) {
@@ -218,7 +238,12 @@ router.post(`/:key(${KEYS})/simpan`, cfgOr404, upload.any(), csrfOk, wrap(async 
 
 router.post(`/:key(${KEYS})/:id(\\d+)/hapus`, cfgOr404, onlyAdmin, wrap(async (req, res) => {
   const cfg = R[req.params.key];
-  const { rows } = await db.query(`DELETE FROM ${cfg.table} WHERE id = $1 RETURNING *`, [Number(req.params.id)]);
+  let rows;
+  try { ({ rows } = await db.query(`DELETE FROM ${cfg.table} WHERE id = $1 RETURNING *`, [Number(req.params.id)])); }
+  catch (e) {
+    if (e.code === '23503') return res.status(409).render('error', { title: 'Tidak dapat dihapus', message: 'Kategori ini masih dipakai oleh berita. Pindahkan atau hapus berita tersebut terlebih dahulu.' });
+    throw e;
+  }
   if (rows[0]) cfg.fields.forEach(f => { if (f.type === 'image' && rows[0][f.name]) removeFile('images', rows[0][f.name]); if (f.type === 'file' && rows[0][f.name]) removeFile('docs', rows[0][f.name]); });
   res.redirect(req.app.locals.url('/admin/' + req.params.key));
 }));

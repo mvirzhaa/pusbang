@@ -10,9 +10,11 @@ publikasi, tautan media sosial), Profil (tentang, tusi, struktur organisasi, lok
 + berita terkait), Berita (kategori Siaran Pers / Berita Pusbang Mitigasi / Berita KHDTK, pagination), Galeri (pagination),
 Publikasi (kategori, unduh, pagination), Kunjungan (formulir pengajuan), tautan SIMITI (`/simiti`).
 
-**Admin (`/admin`):** CRUD untuk Banner, Running Text, Berita, Agenda, Galeri, Publikasi, KHDTK, Pimpinan; Pengaturan situs
+**Admin (`/admin`):** CRUD untuk Banner, Running Text, Berita, Kategori Berita, Agenda, Galeri, Kategori Galeri, Publikasi, KHDTK, Pimpinan; Pengaturan situs
 (teks profil, kontak, tautan SIMITI & media sosial); Pengajuan kunjungan (ubah status); Pengguna; Statistik
 (kunjungan halaman, berita paling dibaca, publikasi paling diunduh).
+
+**Peta KHDTK:** setiap KHDTK punya latitude/longitude. Di admin (form KHDTK) titik ditentukan dengan klik/seret penanda pada peta, atau mengetik koordinat. Di web, peta sebaran semua KHDTK tampil di Beranda dan halaman KHDTK (klik penanda → ringkasan → detail), dan halaman detail menampilkan peta titiknya. Peta memakai Leaflet (sudah disertakan di `public/vendor/leaflet`) dengan tile OpenStreetMap, sehingga browser pengunjung perlu akses ke `tile.openstreetmap.org`.
 
 **Hak akses:** `admin` = penuh. `editor` = tambah/ubah konten, tidak bisa menghapus, mengubah pengaturan, atau mengelola pengguna.
 
@@ -56,6 +58,6 @@ Konfigurasi server dikoordinasikan dengan pengelola server.
 Tambah tabel/kolom baru dengan menambah file `migrations/002_*.sql` lalu `npm run migrate`.
 
 ## Catatan / belum ada
-- Logo resmi instansi belum dipasang (sementara teks "PM"); taruh di `public/` dan ubah `partials/header.ejs`.
+- Logo (ikon Kementerian Kehutanan, tanpa tulisan) ada di `public/img/logo.png`; ganti file itu bila perlu versi resolusi lebih tinggi.
 - Showcase media sosial berupa tautan (embed feed pihak ketiga belum ada).
 - Banner di beranda: yang tampil adalah banner aktif dengan urutan paling kecil (jika sama, yang terbaru).

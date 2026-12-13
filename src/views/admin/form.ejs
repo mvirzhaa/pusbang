@@ -5,7 +5,11 @@
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="id" value="<%= row.id || '' %>">
   <% cfg.fields.forEach(f => { const v = row[f.name]; %>
-  <label><%= f.label %><%= f.required ? ' *' : '' %>
+  <% if (f.type === 'mappicker') { %>
+    <div class="field"><strong><%= f.label %></strong>
+      <span class="inline">Klik pada peta atau seret penanda; kolom Latitude dan Longitude terisi otomatis. <button type="button" id="map-clear" class="linkbtn">Hapus titik</button></span>
+      <div class="map picker" data-map-picker></div></div>
+  <% } else { %><label><%= f.label %><%= f.required ? ' *' : '' %>
     <% if (f.type === 'textarea') { %><textarea name="<%= f.name %>" rows="<%= f.rows || 4 %>"><%= v || '' %></textarea>
     <% } else if (f.type === 'select') { %><select name="<%= f.name %>"><% if (f.nullable) { %><option value="">— tidak ada —</option><% } %>
       <% f.options.forEach(o => { %><option value="<%= o[0] %>" <%= String(v) === String(o[0]) ? 'selected' : '' %>><%= o[1] %></option><% }) %></select>
@@ -14,11 +18,13 @@
       <% if (v) { %><img class="thumb" src="<%= url('/uploads/images/' + v) %>" alt=""><span class="inline"><input type="checkbox" name="remove_<%= f.name %>"> hapus gambar saat ini</span><% } %>
       <input type="file" name="<%= f.name %>" accept="image/*">
       <% if (f.crop) { %><span class="inline">Potong otomatis: <select name="crop_<%= f.name %>"><option value="">Tanpa potong (hanya diperkecil dan dikompres)</option><option value="16:9">16:9 (lanskap)</option><option value="4:3">4:3</option><option value="1:1">1:1 (persegi)</option><option value="3:4">3:4 (potret)</option></select></span><% } %>
+    <% } else if (f.type === 'coord') { %><input type="text" inputmode="decimal" name="<%= f.name %>" value="<%= v ?? '' %>" placeholder="mis. -6.595000">
     <% } else if (f.type === 'file') { %>
       <% if (v) { %><span class="inline">Berkas saat ini: <%= row.original_name || v %> (unggah baru untuk mengganti)</span><% } %>
       <input type="file" name="<%= f.name %>" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip">
     <% } else { %><input type="<%= f.type %>" name="<%= f.name %>" value="<%= v instanceof Date ? v.toISOString().slice(0, 10) : (v ?? '') %>" <%= f.required ? 'required' : '' %>><% } %>
-  </label><% }) %>
+  </label><% } }) %>
   <div><button class="btn" type="submit">Simpan</button> <a href="<%= url('/admin/' + key) %>">Batal</a></div>
 </form>
+<% if (cfg.fields.some(f => f.type === 'mappicker')) { %><link rel="stylesheet" href="<%= url('/vendor/leaflet/leaflet.css') %>"><script src="<%= url('/vendor/leaflet/leaflet.js') %>"></script><script src="<%= url('/js/map.js') %>" defer></script><% } %>
 <%- include('../partials/admin-foot') %>
