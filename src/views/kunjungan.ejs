@@ -1,0 +1,20 @@
+<%- include('partials/header') %>
+<section class="section container two-col"><div><h1>Kunjungan</h1><p><%= site.visit_info %></p>
+  <p><%= site.address %></p><p><a href="mailto:<%= site.email %>"><%= site.email %></a> · <%= site.phone %></p>
+  <p><a class="btn ghost dark" href="/simiti">Buka SIMITI</a></p></div>
+  <div>
+    <% if (sent) { %><div class="alert ok">Terima kasih! Pengajuan Anda sudah kami terima.</div><% } %>
+    <% if (errors.length) { %><div class="alert err"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <form method="post" action="/kunjungan" class="form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label>Nama *<input name="name" required maxlength="100" value="<%= form.name || '' %>"></label>
+      <label>Instansi<input name="institution" maxlength="150" value="<%= form.institution || '' %>"></label>
+      <label>Email *<input type="email" name="email" required maxlength="200" value="<%= form.email || '' %>"></label>
+      <label>Telepon<input name="phone" maxlength="30" value="<%= form.phone || '' %>"></label>
+      <label>Tujuan kunjungan *<select name="destination" required><% ['Kantor'].concat(khdtk).forEach(d => { %><option <%= form.destination === d ? 'selected' : '' %>><%= d %></option><% }) %></select></label>
+      <label>Rencana tanggal<input type="date" name="visit_date" value="<%= form.visit_date || '' %>"></label>
+      <label>Keperluan *<textarea name="purpose" rows="5" required minlength="10" maxlength="3000"><%= form.purpose || '' %></textarea></label>
+      <button class="btn" type="submit">Kirim Pengajuan</button>
+    </form></div></section>
+<%- include('partials/footer') %>

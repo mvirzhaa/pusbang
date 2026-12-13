@@ -1,0 +1,8 @@
+<%- include('partials/header') %>
+<section class="section container"><h1>Publikasi dan Unduhan</h1>
+  <p><a class="tag <%= !cat ? 'on' : '' %>" href="/publikasi">Semua</a> <% cats.forEach(c => { %><a class="tag <%= cat === c ? 'on' : '' %>" href="/publikasi?kategori=<%= encodeURIComponent(c) %>"><%= c %></a> <% }) %></p>
+  <% if (!rows.length) { %><p class="muted">Belum ada publikasi.</p><% } %>
+  <% rows.forEach(p => { %><div class="row"><div><strong><%= p.title %></strong><br><span class="muted"><%= p.category %> · <%= new Date(p.published_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) %> · <%= p.downloads %>× diunduh</span><br><%= p.description %></div>
+    <% if (p.file_name) { %><a class="btn small" href="/publikasi/<%= p.id %>/unduh">Unduh</a><% } %></div><% }) %>
+  <%- include('partials/pager') %></section>
+<%- include('partials/footer') %>

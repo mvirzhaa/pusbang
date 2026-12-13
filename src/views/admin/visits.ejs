@@ -1,0 +1,13 @@
+<%- include('../partials/admin-head') %>
+<h1>Pengajuan Kunjungan</h1>
+<% if (!rows.length) { %><p class="muted">Belum ada pengajuan.</p><% } %>
+<% rows.forEach(m => { %><article class="card msg <%= m.status === 'baru' ? 'unread' : '' %>">
+  <strong><%= m.name %></strong> <span class="tag"><%= m.status %></span> → <%= m.destination %><%= m.visit_date ? ' · ' + new Date(m.visit_date).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '' %>
+  <p class="muted"><%= m.institution %> · <a href="mailto:<%= m.email %>"><%= m.email %></a> · <%= m.phone %> · <%= new Date(m.created_at).toLocaleString('id-ID') %></p>
+  <p class="pre"><%= m.purpose %></p>
+  <div class="actions">
+    <form method="post" action="/admin/kunjungan/<%= m.id %>/status" class="inline"><input type="hidden" name="_csrf" value="<%= csrf %>">
+      <select name="status"><% ['baru','diproses','selesai'].forEach(s => { %><option <%= m.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select> <button class="btn small">Ubah status</button></form>
+    <% if (role === 'admin') { %><form method="post" action="/admin/kunjungan/<%= m.id %>/hapus" data-confirm="Hapus pengajuan?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger">Hapus</button></form><% } %>
+  </div></article><% }) %>
+<%- include('../partials/admin-foot') %>

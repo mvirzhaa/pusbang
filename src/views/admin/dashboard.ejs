@@ -1,0 +1,11 @@
+<%- include('../partials/admin-head') %>
+<h1>Dashboard</h1>
+<div class="grid small">
+  <a class="card" href="/admin/articles"><h3><%= c.articles %></h3><p>Berita</p></a>
+  <a class="card" href="/admin/gallery"><h3><%= c.gallery %></h3><p>Item galeri</p></a>
+  <a class="card" href="/admin/publications"><h3><%= c.publications %></h3><p>Publikasi</p></a>
+  <a class="card" href="/admin/khdtk"><h3><%= c.khdtk %></h3><p>KHDTK</p></a>
+  <a class="card" href="/admin/kunjungan"><h3><%= c.newVisits %></h3><p>Pengajuan kunjungan baru</p></a>
+  <a class="card" href="/admin/statistik"><h3><%= c.views30 %></h3><p>Kunjungan halaman (30 hari)</p></a>
+</div>
+<%- include('../partials/admin-foot') %>

@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="section container"><p><a href="/khdtk">← Semua KHDTK</a></p><h1><%= k.name %></h1>
+  <div class="detail-img"><%- include('partials/img', { src: k.photo, alt: k.name }) %></div>
+  <h2>Profil dan Karakteristik</h2><p class="pre"><%= k.description %></p>
+  <h2>Lokasi</h2><p class="pre"><%= k.location %></p>
+  <h2>Potensi Kawasan</h2><p class="pre"><%= k.potential %></p>
+  <h2>Berita Terkait</h2>
+  <% if (!news.length) { %><p class="muted">Belum ada berita untuk kawasan ini.</p><% } %>
+  <div class="grid"><% news.forEach(a => { %><a class="card" href="/berita/<%= a.slug %>"><h3><%= a.title %></h3><p class="muted"><%= new Date(a.published_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) %></p></a><% }) %></div>
+</section>
+<%- include('partials/footer') %>

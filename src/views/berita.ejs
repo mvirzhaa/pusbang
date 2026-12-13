@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<section class="section container"><h1>Berita</h1>
+  <p><a class="tag <%= !cat ? 'on' : '' %>" href="/berita">Semua</a> <% Object.entries(CATS).forEach(([k, v]) => { %><a class="tag <%= cat === k ? 'on' : '' %>" href="/berita?kategori=<%= k %>"><%= v %></a> <% }) %></p>
+  <% if (!rows.length) { %><p class="muted">Belum ada berita.</p><% } %>
+  <div class="grid"><% rows.forEach(a => { %><a class="card" href="/berita/<%= a.slug %>"><%- include('partials/img', { src: a.image, alt: a.title }) %>
+    <span class="tag"><%= CATS[a.category] %></span><h3><%= a.title %></h3><p class="muted"><%= new Date(a.published_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) %></p><p><%= a.excerpt %></p></a><% }) %></div>
+  <%- include('partials/pager') %>
+</section>
+<%- include('partials/footer') %>

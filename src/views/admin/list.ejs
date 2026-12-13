@@ -1,0 +1,12 @@
+<%- include('../partials/admin-head') %>
+<h1><%= cfg.label %> <a class="btn small" href="/admin/<%= key %>/baru">+ Tambah</a></h1>
+<div class="scroll"><table class="table">
+  <tr><% cfg.list.forEach(c => { const f = cfg.fields.find(x => x.name === c); %><th><%= f ? f.label.replace(/ \(.*/, '') : ({views:'Dibaca',downloads:'Unduhan',kind:'Jenis'})[c] || c %></th><% }) %><th></th></tr>
+  <% rows.forEach(r => { %><tr>
+    <% cfg.list.forEach(c => { let v = r[c]; if (typeof v === 'boolean') v = v ? 'Ya' : 'Tidak'; else if (v instanceof Date) v = v.toISOString().slice(0, 10); %><td><%= v %></td><% }) %>
+    <td class="actions"><a href="/admin/<%= key %>/<%= r.id %>/ubah">Ubah</a>
+      <% if (role === 'admin') { %><form method="post" action="/admin/<%= key %>/<%= r.id %>/hapus" data-confirm="Hapus data ini?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger">Hapus</button></form><% } %></td></tr>
+  <% }) %>
+  <% if (!rows.length) { %><tr><td colspan="9" class="muted">Belum ada data.</td></tr><% } %>
+</table></div>
+<%- include('../partials/admin-foot') %>

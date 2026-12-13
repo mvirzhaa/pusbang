@@ -1,0 +1,15 @@
+</main>
+<footer class="footer">
+  <div class="container footer-grid">
+    <div><strong><%= site.full_name %></strong><p><%= site.parent_org %></p></div>
+    <div><strong>Kontak</strong><p><%= site.address %><br><%= site.phone %><br><a href="mailto:<%= site.email %>"><%= site.email %></a></p></div>
+    <div><strong>Tautan</strong><p>
+      <a href="/simiti">SIMITI</a><br><a href="/kunjungan">Ajukan kunjungan</a>
+      <% [['instagram_url','Instagram'],['youtube_url','YouTube'],['facebook_url','Facebook'],['x_url','X']].forEach(s => { if (/^https?:\/\//.test(site[s[0]] || '')) { %><br><a href="<%= site[s[0]] %>" rel="noopener" target="_blank"><%= s[1] %></a><% } }) %>
+    </p></div>
+  </div>
+  <div class="container copy">© <%= new Date().getFullYear() %> <%= site.full_name %></div>
+</footer>
+<script src="/js/app.js" defer></script>
+</body>
+</html>

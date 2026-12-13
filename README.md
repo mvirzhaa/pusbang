@@ -1,0 +1,61 @@
+# Website Pusbang Mitigasi
+
+Website Pusat Pengembangan Mitigasi dan Adaptasi Bencana Hidrometeorologi Kehutanan, dibuat dari brief
+"Brief_Pengembangan_Website_Pusbang_Mitigasi". Stack: Node.js (Express, EJS) + PostgreSQL. Seluruh isi
+(teks, KHDTK, pimpinan, dll.) masih **placeholder** dan diganti lewat dashboard admin.
+
+## Fitur
+**Publik:** Beranda (banner, running text, sambutan kepala, berita terbaru, agenda, jelajah KHDTK, galeri foto/video,
+publikasi, tautan media sosial), Profil (tentang, tusi, struktur organisasi, lokasi, pimpinan), KHDTK (daftar + detail
++ berita terkait), Berita (kategori Siaran Pers / Berita Pusbang Mitigasi / Berita KHDTK, pagination), Galeri (pagination),
+Publikasi (kategori, unduh, pagination), Kunjungan (formulir pengajuan), tautan SIMITI (`/simiti`).
+
+**Admin (`/admin`):** CRUD untuk Banner, Running Text, Berita, Agenda, Galeri, Publikasi, KHDTK, Pimpinan; Pengaturan situs
+(teks profil, kontak, tautan SIMITI & media sosial); Pengajuan kunjungan (ubah status); Pengguna; Statistik
+(kunjungan halaman, berita paling dibaca, publikasi paling diunduh).
+
+**Hak akses:** `admin` = penuh. `editor` = tambah/ubah konten, tidak bisa menghapus, mengubah pengaturan, atau mengelola pengguna.
+
+**Gambar:** setiap unggahan gambar otomatis diperkecil (maks. lebar 1600 px) dan dikompres (JPEG), dengan pilihan potong
+otomatis (16:9, 4:3, 1:1, 3:4). **File asli tetap disimpan** di `uploads/originals/` (tidak disajikan ke publik; nama file
+sama dengan versi web, ekstensi asli). Versi web ada di `uploads/images/`. Dokumen publikasi di `uploads/docs/`.
+
+## Menjalankan
+Prasyarat: Node.js ≥ 18, PostgreSQL ≥ 13.
+
+```bash
+npm install
+createdb pusbang_mitigasi            # atau lewat psql / pgAdmin
+cp .env.example .env                 # lalu isi DATABASE_URL, SESSION_SECRET, ADMIN_PASSWORD, UPLOAD_DIR
+npm run setup                        # migrasi tabel + data contoh + akun admin
+npm start                            # http://localhost:3000   (admin: /admin)
+```
+
+Di Windows, ganti `cp` dengan `copy`. Jika memakai psql: `CREATE DATABASE pusbang_mitigasi;`.
+
+**Akun contoh** (dibuat oleh `npm run setup`):
+| Username | Password | Peran |
+|---|---|---|
+| `admin` | nilai `ADMIN_PASSWORD` di `.env` (default `admin123`) | admin |
+| `editor` | `editor123` | editor |
+
+⚠️ Ganti password (menu Admin → Pengguna) dan hapus akun `editor` contoh sebelum produksi.
+
+## Variabel lingkungan
+`PORT`, `DATABASE_URL`, `SESSION_SECRET` (wajib), `ADMIN_USER`, `ADMIN_PASSWORD`, `UPLOAD_DIR` (folder unggahan; ikutkan
+dalam backup), `SIMITI_URL` (nilai awal; bisa diubah di Pengaturan), `NODE_ENV=production` di server sebenarnya.
+
+## Produksi (ringkas)
+Jalankan di balik reverse proxy HTTPS (Nginx/Apache) dengan `NODE_ENV=production`, gunakan process manager
+(pm2/systemd), dan atur `client_max_body_size` ≥ 25 MB di proxy. Backup: database PostgreSQL + folder `UPLOAD_DIR`.
+Konfigurasi server dikoordinasikan dengan pengelola server.
+
+## Struktur
+`src/routes/public.js` & `admin.js` (rute; konfigurasi CRUD admin ada di `admin.js`), `src/uploads.js` (kompresi gambar),
+`src/views/` (template EJS), `migrations/` (SQL), `scripts/` (migrate, seed), `public/` (CSS/JS).
+Tambah tabel/kolom baru dengan menambah file `migrations/002_*.sql` lalu `npm run migrate`.
+
+## Catatan / belum ada
+- Logo resmi instansi belum dipasang (sementara teks "PM"); taruh di `public/` dan ubah `partials/header.ejs`.
+- Showcase media sosial berupa tautan (embed feed pihak ketiga belum ada).
+- Banner di beranda: yang tampil adalah banner aktif dengan urutan paling kecil (jika sama, yang terbaru).

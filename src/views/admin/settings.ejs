@@ -1,0 +1,10 @@
+<%- include('../partials/admin-head') %>
+<h1>Pengaturan Situs</h1>
+<% if (saved) { %><div class="alert ok">Tersimpan.</div><% } %>
+<form method="post" action="/admin/pengaturan" class="form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% keys.forEach(k => { %><label><%= k[1] %>
+    <% if (k[2] === 'textarea') { %><textarea name="<%= k[0] %>" rows="4"><%= site[k[0]] %></textarea><% } else { %><input name="<%= k[0] %>" value="<%= site[k[0]] || '' %>"><% } %></label><% }) %>
+  <button class="btn" type="submit">Simpan</button>
+</form>
+<%- include('../partials/admin-foot') %>

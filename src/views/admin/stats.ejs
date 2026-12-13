@@ -1,0 +1,8 @@
+<%- include('../partials/admin-head') %>
+<h1>Statistik</h1>
+<div class="grid small"><div class="card"><h3><%= total %></h3><p>Total kunjungan halaman</p></div><div class="card"><h3><%= downloads %></h3><p>Total unduhan</p></div></div>
+<div class="grid"><div><h2>Kunjungan 14 hari terakhir</h2><table class="table"><% daily.forEach(d => { %><tr><td><%= new Date(d.day).toLocaleDateString('id-ID', { dateStyle: 'medium' }) %></td><td><%= d.n %></td></tr><% }) %></table></div>
+<div><h2>Halaman terpopuler (30 hari)</h2><table class="table"><% paths.forEach(p => { %><tr><td><%= p.path %></td><td><%= p.n %></td></tr><% }) %></table></div>
+<div><h2>Berita paling dibaca</h2><table class="table"><% articles.forEach(a => { %><tr><td><%= a.title %></td><td><%= a.views %></td></tr><% }) %></table></div>
+<div><h2>Publikasi paling diunduh</h2><table class="table"><% pubs.forEach(a => { %><tr><td><%= a.title %></td><td><%= a.downloads %></td></tr><% }) %></table></div></div>
+<%- include('../partials/admin-foot') %>

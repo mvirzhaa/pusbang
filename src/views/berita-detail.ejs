@@ -1,0 +1,9 @@
+<%- include('partials/header') %>
+<article class="section container narrow"><p><a href="/berita">← Berita</a></p>
+  <span class="tag"><%= CATS[a.category] %></span><h1><%= a.title %></h1>
+  <p class="muted"><%= new Date(a.published_at).toLocaleDateString('id-ID', { dateStyle: 'full' }) %> · <%= a.views %>× dibaca</p>
+  <% if (a.image) { %><div class="detail-img"><%- include('partials/img', { src: a.image, alt: a.title }) %></div><% } %>
+  <div class="pre body"><%= a.body %></div>
+  <% if (related.length) { %><h2>Berita lainnya</h2><ul><% related.forEach(r => { %><li><a href="/berita/<%= r.slug %>"><%= r.title %></a></li><% }) %></ul><% } %>
+</article>
+<%- include('partials/footer') %>

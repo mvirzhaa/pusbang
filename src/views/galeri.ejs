@@ -1,0 +1,6 @@
+<%- include('partials/header') %>
+<section class="section container"><h1>Galeri Foto dan Video</h1>
+  <% if (!rows.length) { %><p class="muted">Belum ada dokumentasi.</p><% } %>
+  <div class="grid small"><% rows.forEach(g => { %><%- include('partials/gallery-item', { g }) %><% }) %></div>
+  <%- include('partials/pager') %></section>
+<%- include('partials/footer') %>

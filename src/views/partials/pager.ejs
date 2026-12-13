@@ -1,0 +1,5 @@
+<% if (pg.pages > 1) { %>
+<nav class="pager" aria-label="Halaman">
+  <% for (let i = 1; i <= pg.pages; i++) { %><a href="<%= base %>page=<%= i %>" class="<%= i === pg.page ? 'cur' : '' %>"><%= i %></a><% } %>
+</nav>
+<% } %>
