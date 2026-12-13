@@ -4,6 +4,7 @@ const rateLimit = require('express-rate-limit');
 const db = require('../db');
 const { upload, saveImage, saveDoc, removeFile } = require('../uploads');
 
+const PROVINCES = require('../provinces');
 const router = express.Router();
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(next);
 
@@ -16,13 +17,14 @@ const R = {
   announcements: { label: 'Running Text', table: 'announcements', order: 'sort_order, id', list: ['text', 'is_active'], fields: [
     { name: 'text', label: 'Teks pengumuman', type: 'text', required: true },
     { name: 'is_active', label: 'Aktif', type: 'checkbox' }, { name: 'sort_order', label: 'Urutan', type: 'number' }] },
-  leaders: { label: 'Pimpinan', table: 'leaders', order: 'sort_order, id', list: ['name', 'position'], fields: [
+  leaders: { label: 'Profil Pimpinan', table: 'leaders', order: 'sort_order, id', list: ['name', 'position'], fields: [
     { name: 'name', label: 'Nama dan gelar', type: 'text', required: true }, { name: 'position', label: 'Jabatan', type: 'text', required: true },
     { name: 'photo', label: 'Foto resmi', type: 'image', crop: true }, { name: 'bio', label: 'Riwayat singkat dan karier', type: 'textarea' },
     { name: 'sort_order', label: 'Urutan', type: 'number' }] },
-  khdtk: { label: 'KHDTK', table: 'khdtk', order: 'sort_order, id', list: ['name', 'location'], slugFrom: 'name', fields: [
+  khdtk: { label: 'KHDTK', table: 'khdtk', order: 'sort_order, id', list: ['name', 'province', 'location'], slugFrom: 'name', fields: [
     { name: 'name', label: 'Nama KHDTK', type: 'text', required: true }, { name: 'photo', label: 'Foto', type: 'image', crop: true },
     { name: 'summary', label: 'Ringkasan (untuk daftar)', type: 'text' }, { name: 'description', label: 'Profil dan karakteristik', type: 'textarea' },
+    { name: 'province', label: 'Provinsi', type: 'select', options: [['', '— pilih provinsi —'], ...PROVINCES.map(p => [p, p])] },
     { name: 'location', label: 'Lokasi (alamat/keterangan)', type: 'textarea' }, { name: 'potential', label: 'Potensi kawasan', type: 'textarea' },
     { name: 'latitude', label: 'Latitude (−90 s/d 90)', type: 'coord', min: -90, max: 90 },
     { name: 'longitude', label: 'Longitude (−180 s/d 180)', type: 'coord', min: -180, max: 180 },
@@ -41,7 +43,7 @@ const R = {
   events: { label: 'Agenda', table: 'events', order: 'event_date DESC, id DESC', list: ['title', 'event_date', 'location'], fields: [
     { name: 'title', label: 'Nama kegiatan', type: 'text', required: true }, { name: 'event_date', label: 'Tanggal', type: 'date', required: true },
     { name: 'location', label: 'Lokasi', type: 'text' }, { name: 'description', label: 'Keterangan', type: 'textarea' }] },
-  gallery: { label: 'Galeri', table: 'gallery', order: 'created_at DESC, id DESC', list: ['title', 'kind'], fields: [
+  gallery: { label: 'Galeri', table: 'gallery', order: 'created_at DESC, id DESC', list: ['title', 'kind', 'category_id'], fields: [
     { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'kind', label: 'Jenis', type: 'select', options: [['foto', 'Foto'], ['video', 'Video (YouTube)']], required: true },
     { name: 'category_id', label: 'Kategori galeri (opsional)', type: 'select', optionsFrom: 'gallery_categories', nullable: true },
     { name: 'image', label: 'Foto (untuk jenis Foto)', type: 'image', crop: true }, { name: 'video_url', label: 'Tautan YouTube (untuk jenis Video)', type: 'text' },
@@ -54,11 +56,14 @@ const R = {
 const KEYS = Object.keys(R).join('|');
 const settingKeys = [
   ['site_name', 'Nama singkat', 'text'], ['full_name', 'Nama lengkap', 'text'], ['parent_org', 'Induk organisasi', 'text'], ['tagline', 'Tagline', 'text'],
-  ['intro', 'Tentang Pusbang Mitigasi', 'textarea'], ['welcome_text', 'Teks sambutan kepala pusat', 'textarea'],
-  ['tusi', 'Tugas dan fungsi', 'textarea'], ['org_structure', 'Struktur organisasi', 'textarea'], ['khdtk_intro', 'Pengantar umum KHDTK', 'textarea'],
-  ['visit_info', 'Informasi kunjungan', 'textarea'], ['address', 'Alamat kantor', 'textarea'], ['map_url', 'Tautan peta (https://…)', 'text'],
-  ['email', 'Email', 'text'], ['phone', 'Telepon', 'text'], ['simiti_url', 'Tautan SIMITI', 'text'],
+  ['welcome_text', 'Teks sambutan kepala pusat', 'textarea'], ['khdtk_intro', 'Pengantar umum KHDTK', 'textarea'],
+  ['visit_info', 'Informasi kunjungan', 'textarea'],
+  ['email', 'Email', 'text'], ['phone', 'Telepon', 'text'], ['simiti_url', 'Tautan SIMITI (https://…)', 'text'],
   ['instagram_url', 'Instagram', 'text'], ['youtube_url', 'YouTube', 'text'], ['facebook_url', 'Facebook', 'text'], ['x_url', 'X (Twitter)', 'text'],
+];
+const officeKeys = [
+  ['intro', 'Tentang Pusbang Mitigasi', 'textarea'], ['tusi', 'Tugas dan fungsi', 'textarea'], ['org_structure', 'Struktur organisasi', 'textarea'],
+  ['address', 'Alamat kantor (lokasi)', 'textarea'], ['map_url', 'Tautan peta kantor (https://…)', 'text'],
 ];
 
 // ---------- Login ----------
@@ -109,17 +114,40 @@ router.get('/statistik', wrap(async (req, res) => {
       downloads: await one('SELECT COALESCE(sum(downloads),0)::int n FROM publications') } });
 }));
 
-// ---------- Pengaturan (admin) ----------
-router.get('/pengaturan', onlyAdmin, (req, res) => res.render('admin/settings', { title: 'Pengaturan', keys: settingKeys, saved: req.query.saved === '1' }));
-router.post('/pengaturan', onlyAdmin, wrap(async (req, res) => {
-  for (const [k] of settingKeys)
-    await db.query('INSERT INTO site_settings(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [k, String(req.body[k] || '').slice(0, 10000)]);
-  res.redirect(req.app.locals.url('/admin/pengaturan?saved=1'));
-}));
+// ---------- Pengaturan & profil kantor ----------
+const settingPages = {
+  pengaturan: { title: 'Pengaturan Situs', keys: settingKeys },
+  'profil-kantor': { title: 'Profil Kantor', keys: officeKeys },
+};
+for (const [slug, pg] of Object.entries(settingPages)) {
+  router.get('/' + slug, onlyAdmin, (req, res) => res.render('admin/settings', { title: pg.title, action: slug, keys: pg.keys, saved: req.query.saved === '1' }));
+  router.post('/' + slug, onlyAdmin, wrap(async (req, res) => {
+    for (const [k] of pg.keys) {
+      if (!(k in req.body)) continue; // jangan menimpa pengaturan yang tidak dikirim
+      await db.query('INSERT INTO site_settings(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [k, String(req.body[k] || '').slice(0, 10000)]);
+    }
+    res.redirect(req.app.locals.url('/admin/' + slug + '?saved=1'));
+  }));
+}
 
 // ---------- Pengajuan kunjungan ----------
 router.get('/kunjungan', wrap(async (req, res) => {
-  res.render('admin/visits', { title: 'Pengajuan Kunjungan', rows: (await db.query('SELECT * FROM visit_requests ORDER BY created_at DESC LIMIT 300')).rows });
+  const params = [], where = [];
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  if (q) { params.push(ilike(q)); where.push('(' + ['name', 'institution', 'email', 'phone', 'destination', 'purpose', 'status', 'visit_date', 'created_at'].map(c => `${c}::text ILIKE $1`).join(' OR ') + ')'); }
+  const status = ['baru', 'diproses', 'selesai'].includes(req.query.status) ? req.query.status : '';
+  if (status) { params.push(status); where.push(`status = $${params.length}`); }
+  const dest = String(req.query.tujuan || '').slice(0, 200);
+  if (dest) { params.push(dest); where.push(`destination = $${params.length}`); }
+  const dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
+  const sort = { created_at: 'created_at', visit_date: 'visit_date', name: 'name', status: 'status' }[req.query.sort] || 'created_at';
+  const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const total = (await db.query(`SELECT count(*)::int n FROM visit_requests ${W}`, params)).rows[0].n;
+  const pg = pageInfo(req, total);
+  const rows = (await db.query(`SELECT * FROM visit_requests ${W} ORDER BY ${sort} ${dir} NULLS LAST, id DESC LIMIT ${pg.per} OFFSET ${pg.offset}`, params)).rows;
+  const dests = (await db.query('SELECT DISTINCT destination FROM visit_requests ORDER BY destination')).rows.map(r => r.destination);
+  res.render('admin/visits', { title: 'Pengajuan Kunjungan', rows, pg, q, status, dest, dests, sort, dir: dir.toLowerCase(), PER_OPTIONS,
+    qs: makeQs(req, k => ['q', 'per', 'sort', 'dir', 'page', 'status', 'tujuan'].includes(k)) });
 }));
 router.post('/kunjungan/:id/status', wrap(async (req, res) => {
   if (['baru', 'diproses', 'selesai'].includes(req.body.status))
@@ -147,6 +175,74 @@ router.post('/pengguna/:id/hapus', onlyAdmin, wrap(async (req, res) => {
   res.redirect(req.app.locals.url('/admin/pengguna'));
 }));
 
+
+// ---------- Daftar data: pencarian, filter, sorting, paging (sisi server) ----------
+const PER_OPTIONS = [10, 20, 50, 100];
+function makeQs(req, keep) {
+  return (over = {}) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(req.query)) if (typeof v === 'string' && keep(k) && v !== '') p.set(k, v);
+    for (const [k, v] of Object.entries(over)) { if (v === null || v === '') p.delete(k); else p.set(k, String(v)); }
+    const s = p.toString();
+    return s ? '?' + s : '?';
+  };
+}
+const ilike = s => '%' + s.replace(/[\\%_]/g, '\\$&') + '%';
+const localDate = d => d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : d;
+
+function pageInfo(req, total) {
+  const per = PER_OPTIONS.includes(Number(req.query.per)) ? Number(req.query.per) : 10;
+  const pages = Math.max(1, Math.ceil(total / per));
+  const page = Math.min(Math.max(1, parseInt(req.query.page, 10) || 1), pages);
+  return { per, pages, page, offset: (page - 1) * per, from: total ? (page - 1) * per + 1 : 0, to: Math.min(total, page * per), total };
+}
+
+async function listData(req, cfg) {
+  const fieldOf = n => cfg.fields.find(f => f.name === n);
+  const params = [], where = [];
+  const add = v => { params.push(v); return '$' + params.length; };
+
+  // Pencarian di semua kolom (kolom tampil + semua isian teks/angka/tanggal)
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const searchCols = new Set(cfg.list);
+  cfg.fields.forEach(f => { if (['text', 'textarea', 'number', 'date', 'select', 'coord'].includes(f.type)) searchCols.add(f.name); });
+  if (cfg.slugFrom) searchCols.add('slug');
+  cfg.list.forEach(c => { const f = fieldOf(c); if (f && f.type === 'checkbox') searchCols.delete(c); });
+  if (q) { const ph = add(ilike(q)); where.push('(' + [...searchCols].map(c => `${c}::text ILIKE ${ph}`).join(' OR ') + ')'); }
+
+  // Filter per kolom (pilihan / ya-tidak) + rentang tanggal
+  const full = await withOptions(cfg), filters = [];
+  for (const c of cfg.list) {
+    const f = full.fields.find(x => x.name === c);
+    if (!f) continue;
+    if (f.type === 'checkbox') filters.push({ name: c, label: f.label, options: [['1', 'Ya'], ['0', 'Tidak']] });
+    else if (f.type === 'select') filters.push({ name: c, label: f.label.replace(/ \(.*/, ''), options: f.options });
+  }
+  for (const f of filters) {
+    const v = String(req.query['f_' + f.name] || '');
+    if (!v || !f.options.some(o => String(o[0]) === v)) continue;
+    where.push(fieldOf(f.name).type === 'checkbox' ? `${f.name} = ${add(v === '1')}` : `${f.name}::text = ${add(v)}`);
+  }
+  const dateCol = cfg.list.find(c => fieldOf(c) && fieldOf(c).type === 'date');
+  const dfrom = /^\d{4}-\d{2}-\d{2}$/.test(req.query.dfrom || '') ? req.query.dfrom : '', dto = /^\d{4}-\d{2}-\d{2}$/.test(req.query.dto || '') ? req.query.dto : '';
+  if (dateCol && dfrom) where.push(`${dateCol} >= ${add(dfrom)}`);
+  if (dateCol && dto) where.push(`${dateCol} <= ${add(dto)}`);
+
+  // Sorting (hanya kolom yang tampil)
+  const sort = cfg.list.includes(req.query.sort) ? req.query.sort : null;
+  const dir = req.query.dir === 'desc' ? 'desc' : 'asc';
+  const order = sort ? `${sort} ${dir.toUpperCase()} NULLS LAST, id` : cfg.order;
+
+  const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const total = (await db.query(`SELECT count(*)::int n FROM ${cfg.table} ${W}`, params)).rows[0].n;
+  const pg = pageInfo(req, total);
+  const rows = (await db.query(`SELECT * FROM ${cfg.table} ${W} ORDER BY ${order} LIMIT ${pg.per} OFFSET ${pg.offset}`, params)).rows;
+  const labels = {};
+  full.fields.forEach(f => { if (f.type === 'select' && f.options) labels[f.name] = Object.fromEntries(f.options.map(o => [String(o[0]), o[1]])); });
+  const selected = Object.fromEntries(filters.map(f => [f.name, String(req.query['f_' + f.name] || '')]));
+  return { rows, pg, q, filters, labels, selected, sort, dir, dateCol, dfrom, dto, filtered: where.length > 0 };
+}
+
 // ---------- CRUD generik ----------
 const slugify = s => s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 80) || 'item';
 async function uniqueSlug(table, base) {
@@ -166,8 +262,9 @@ const cfgOr404 = (req, res, next) => R[req.params.key] ? (res.locals.key = req.p
 
 router.get(`/:key(${KEYS})`, cfgOr404, wrap(async (req, res) => {
   const cfg = R[req.params.key];
-  const rows = (await db.query(`SELECT * FROM ${cfg.table} ORDER BY ${cfg.order} LIMIT 500`)).rows;
-  res.render('admin/list', { title: cfg.label, key: req.params.key, cfg, rows });
+  const d = await listData(req, cfg);
+  res.render('admin/list', { title: cfg.label, key: req.params.key, cfg, ...d, localDate, PER_OPTIONS,
+    qs: makeQs(req, k => ['q', 'per', 'sort', 'dir', 'page', 'dfrom', 'dto'].includes(k) || k.startsWith('f_')) });
 }));
 router.get(`/:key(${KEYS})/baru`, cfgOr404, wrap(async (req, res) => {
   const cfg = await withOptions(R[req.params.key]);

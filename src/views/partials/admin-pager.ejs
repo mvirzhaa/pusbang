@@ -1,0 +1,11 @@
+<div class="pager-bar">
+  <span class="muted">Menampilkan <%= pg.from %>–<%= pg.to %> dari <%= pg.total %> data</span>
+  <% if (pg.pages > 1) { %>
+  <nav class="pager" aria-label="Halaman">
+    <% const win = []; for (let i = 1; i <= pg.pages; i++) if (i === 1 || i === pg.pages || Math.abs(i - pg.page) <= 2) win.push(i); %>
+    <% if (pg.page > 1) { %><a href="<%= qs({ page: pg.page - 1 }) %>">‹</a><% } %>
+    <% let last = 0; win.forEach(i => { if (i - last > 1) { %><span class="gap">…</span><% } last = i; %><a href="<%= qs({ page: i }) %>" class="<%= i === pg.page ? 'cur' : '' %>"><%= i %></a><% }) %>
+    <% if (pg.page < pg.pages) { %><a href="<%= qs({ page: pg.page + 1 }) %>">›</a><% } %>
+  </nav>
+  <% } %>
+</div>

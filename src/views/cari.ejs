@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+<section class="section container narrow"><h1>Pencarian</h1>
+  <form action="<%= url('/cari') %>" method="get" class="searchpage" role="search">
+    <input type="search" name="q" value="<%= qtext %>" placeholder="Ketik kata kunci…" aria-label="Kata kunci" maxlength="100" autofocus>
+    <button class="btn" type="submit">Cari</button>
+  </form>
+  <% if (!terms.length) { %><p class="muted">Masukkan kata kunci untuk mencari berita, KHDTK, publikasi, galeri, agenda, dan halaman profil.</p>
+  <% } else if (!total) { %><p>Tidak ada hasil untuk <strong>“<%= qtext %>”</strong>. Coba kata kunci lain atau lebih singkat.</p>
+  <% } else { %><p class="muted"><%= total %> hasil untuk <strong>“<%= qtext %>”</strong></p>
+    <% groups.forEach(g => { %>
+      <h2><%= g.label %> <span class="tag"><%= g.total %></span></h2>
+      <% g.items.forEach(it => { %>
+        <article class="result"><a href="<%= url(it.url) %>"><strong><%= it.title %></strong></a>
+          <div class="muted"><%= it.meta %></div>
+          <p><% it.parts.forEach(p => { %><% if (p.hit) { %><mark><%= p.t %></mark><% } else { %><%= p.t %><% } %><% }) %></p></article>
+      <% }) %>
+      <% if (g.total > g.items.length) { %><p class="muted">Menampilkan <%= g.items.length %> dari <%= g.total %> hasil. Persempit kata kunci untuk hasil yang lebih tepat.</p><% } %>
+    <% }) %>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

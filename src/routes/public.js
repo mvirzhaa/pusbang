@@ -8,6 +8,7 @@ const { uploadDir } = require('../uploads');
 const router = express.Router();
 const q = async (sql, p) => (await db.query(sql, p)).rows;
 const PER_PAGE = 9;
+const khdtkStats = async () => (await q("SELECT count(*)::int AS total, count(DISTINCT NULLIF(province, ''))::int AS provinces FROM khdtk"))[0];
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(next);
 
 function pager(total, page) {
@@ -38,21 +39,51 @@ router.get('/', wrap(async (req, res) => {
     events: await q('SELECT * FROM events WHERE event_date >= CURRENT_DATE ORDER BY event_date LIMIT 5'),
     khdtk: await q('SELECT * FROM khdtk ORDER BY sort_order, id LIMIT 6'),
     khdtkPoints: await q('SELECT slug, name, summary, latitude, longitude FROM khdtk WHERE latitude IS NOT NULL AND longitude IS NOT NULL ORDER BY sort_order, id'),
+    khdtkStats: await khdtkStats(),
     gallery: await q('SELECT * FROM gallery ORDER BY created_at DESC, id DESC LIMIT 8'),
     pubs: await q('SELECT * FROM publications ORDER BY published_at DESC, id DESC LIMIT 4'),
   });
 }));
 
 router.get('/profil', wrap(async (req, res) => {
-  res.render('profil', { title: 'Profil', leaders: await q('SELECT * FROM leaders ORDER BY sort_order, id'),
-    khdtk: await q('SELECT slug, name FROM khdtk ORDER BY sort_order, id') });
+  res.render('profil', { title: 'Profil Kantor', khdtk: await q('SELECT slug, name FROM khdtk ORDER BY sort_order, id') });
+}));
+router.get('/profil/pimpinan', wrap(async (req, res) => {
+  res.render('pimpinan', { title: 'Profil Pimpinan', leaders: await q('SELECT * FROM leaders ORDER BY sort_order, id') });
 }));
 
 router.get('/khdtk', wrap(async (req, res) => {
-  const list = await q('SELECT * FROM khdtk ORDER BY sort_order, id');
+  const PER_OPTS = [10, 20, 50, 100];
+  const qtext = String(req.query.q || '').trim().slice(0, 100);
+  const provinces = (await q("SELECT DISTINCT province FROM khdtk WHERE province <> '' ORDER BY province")).map(r => r.province);
+  const prov = provinces.includes(req.query.provinsi) ? req.query.provinsi : '';
+  const sortKey = ['nama', 'provinsi'].includes(req.query.urut) ? req.query.urut : '';
+  const per = PER_OPTS.includes(Number(req.query.per)) ? Number(req.query.per) : 10;
+
+  const params = [], where = [];
+  if (qtext) {
+    params.push('%' + qtext.replace(/[\\%_]/g, '\\$&') + '%');
+    where.push("concat_ws(' ', name, summary, description, location, potential, province) ILIKE $1");
+  }
+  if (prov) { params.push(prov); where.push('province = $' + params.length); }
+  const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
+  const order = sortKey === 'nama' ? 'name, id' : sortKey === 'provinsi' ? "NULLIF(province, '') NULLS LAST, name, id" : 'sort_order, id';
+
+  const all = await q(`SELECT * FROM khdtk ${W} ORDER BY ${order}`, params);
+  const total = all.length, pages = Math.max(1, Math.ceil(total / per));
+  const page = Math.min(Math.max(1, parseInt(req.query.page, 10) || 1), pages);
+  const offset = (page - 1) * per;
+  const list = all.slice(offset, offset + per);
+  const keep = new URLSearchParams();
+  if (qtext) keep.set('q', qtext); if (prov) keep.set('provinsi', prov); if (sortKey) keep.set('urut', sortKey); if (per !== 10) keep.set('per', per);
   res.locals.map = true;
-  res.render('khdtk', { title: 'KHDTK', list, khdtkPoints: list.filter(k => k.latitude !== null && k.longitude !== null) });
+  res.render('khdtk', { title: 'KHDTK', list, khdtkStats: await khdtkStats(), PER_OPTS,
+    khdtkPoints: all.filter(k => k.latitude !== null && k.longitude !== null),
+    qtext, prov, provinces, sortKey, per, filtered: !!(qtext || prov), total,
+    pg: { page, pages, from: total ? offset + 1 : 0, to: Math.min(total, offset + per) },
+    base: req.app.locals.url('/khdtk?' + (keep.toString() ? keep.toString() + '&' : '')) });
 }));
+
 router.get('/khdtk/:slug', wrap(async (req, res, next) => {
   const k = (await q('SELECT * FROM khdtk WHERE slug = $1', [req.params.slug]))[0];
   if (!k) return next();
@@ -102,6 +133,69 @@ router.get('/publikasi/:id/unduh', wrap(async (req, res, next) => {
   if (!fs.existsSync(file)) return next();
   await db.query('UPDATE publications SET downloads = downloads + 1 WHERE id = $1', [p.id]);
   res.download(file, p.original_name || p.file_name);
+}));
+
+
+// ---------- Pencarian seluruh konten ----------
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function snippet(text, terms, len = 180) {
+  text = String(text || '').replace(/\s+/g, ' ').trim();
+  const low = text.toLowerCase();
+  let at = -1;
+  for (const t of terms) { const i = low.indexOf(t.toLowerCase()); if (i >= 0 && (at < 0 || i < at)) at = i; }
+  const start = Math.max(0, at < 0 ? 0 : at - 50), part = text.slice(start, start + len);
+  const re = new RegExp('(' + terms.map(escRe).join('|') + ')', 'gi');
+  const out = [];
+  part.split(re).forEach((seg, i) => { if (seg) out.push({ t: seg, hit: i % 2 === 1 }); });
+  if (start > 0) out.unshift({ t: '… ', hit: false });
+  if (start + len < text.length) out.push({ t: ' …', hit: false });
+  return out;
+}
+
+router.get('/cari', wrap(async (req, res) => {
+  const qtext = String(req.query.q || '').trim().slice(0, 100);
+  const terms = [...new Set(qtext.split(/\s+/).filter(Boolean))].slice(0, 5);
+  const groups = [];
+  if (terms.length) {
+    const like = terms.map(t => '%' + t.replace(/[\\%_]/g, '\\$&') + '%');
+    const LIMIT = 12;
+    const fmt = d => new Date(d).toLocaleDateString('id-ID', { dateStyle: 'long' });
+    const run = async (label, table, cols, extraWhere, order, map) => {
+      const expr = `concat_ws(' ', ${cols.join(', ')})`;
+      const where = like.map((_, i) => `${expr} ILIKE $${i + 1}`).join(' AND ') + (extraWhere ? ' AND ' + extraWhere : '');
+      const total = (await q(`SELECT count(*)::int n FROM ${table} WHERE ${where}`, like))[0].n;
+      if (!total) return;
+      const rows = await q(`SELECT *, ${expr} AS _text FROM ${table} WHERE ${where} ORDER BY ${order} LIMIT ${LIMIT}`, like);
+      groups.push({ label, total, items: rows.map(r => { const m = map(r); return { title: m.title, url: m.url, meta: m.meta, parts: snippet(m.text !== undefined ? m.text : r._text, terms) }; }) });
+    };
+    await run('Berita', 'articles', ['title', 'excerpt', 'body'], 'is_published', 'published_at DESC, id DESC',
+      r => ({ title: r.title, url: '/berita/' + r.slug, meta: (res.locals.CATS[r.category] || r.category) + ' · ' + fmt(r.published_at), text: r.excerpt + ' ' + r.body }));
+    await run('KHDTK', 'khdtk', ['name', 'summary', 'description', 'location', 'potential'], '', 'sort_order, id',
+      r => ({ title: r.name, url: '/khdtk/' + r.slug, meta: 'KHDTK', text: [r.summary, r.description, r.location, r.potential].join(' ') }));
+    await run('Publikasi', 'publications', ['title', 'category', 'description'], '', 'published_at DESC, id DESC',
+      r => ({ title: r.title, url: '/publikasi?kategori=' + encodeURIComponent(r.category), meta: r.category + ' · ' + fmt(r.published_at), text: r.description }));
+    await run('Galeri', 'gallery', ['title', 'caption'], '', 'created_at DESC, id DESC',
+      r => ({ title: r.title, url: '/galeri', meta: r.kind === 'video' ? 'Video' : 'Foto', text: r.caption }));
+    await run('Agenda', 'events', ['title', 'location', 'description'], '', 'event_date DESC, id DESC',
+      r => ({ title: r.title, url: '/', meta: fmt(r.event_date) + (r.location ? ' · ' + r.location : ''), text: r.description || r.location }));
+    await run('Pimpinan', 'leaders', ['name', 'position', 'bio'], '', 'sort_order, id',
+      r => ({ title: r.name, url: '/profil/pimpinan', meta: r.position, text: r.bio }));
+    // Halaman statis (teks dari Pengaturan)
+    const s = res.locals.site;
+    const pages = [
+      ['/profil', 'Profil Kantor Pusbang Mitigasi', [s.intro, s.tusi, s.org_structure, s.address].join(' ')],
+      ['/kunjungan', 'Kunjungan', s.visit_info || ''],
+      ['/khdtk', 'Kawasan Hutan dengan Tujuan Khusus (KHDTK)', s.khdtk_intro || ''],
+    ];
+    for (const [url, title, text] of pages) {
+      if (terms.every(t => text.toLowerCase().includes(t.toLowerCase()))) {
+        let g = groups.find(x => x.label === 'Halaman');
+        if (!g) { g = { label: 'Halaman', total: 0, items: [] }; groups.push(g); }
+        g.total++; g.items.push({ title, url, meta: 'Halaman', parts: snippet(text, terms) });
+      }
+    }
+  }
+  res.render('cari', { title: qtext ? 'Hasil pencarian: ' + qtext : 'Pencarian', qtext, terms, groups, total: groups.reduce((a, g) => a + g.total, 0) });
 }));
 
 router.get('/simiti', (req, res) => {

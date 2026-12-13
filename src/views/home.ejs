@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
-<% if (ticker.length) { %><div class="ticker"><div class="container"><strong>Info:</strong> <span class="marquee"><%= ticker.map(t => t.text).join('  •  ') %></span></div></div><% } %>
+<% if (ticker.length) { %><div class="ticker"><div class="container"><span class="marquee"><%= ticker.map(t => t.text).join('  •  ') %></span></div></div><% } %>
 <% if (banners.length) { const b = banners[0]; %>
 <section class="hero" <% if (b.image) { %>style="background-image:linear-gradient(rgba(10,50,30,.65),rgba(10,50,30,.65)),url('<%= url('/uploads/images/' + b.image) %>')"<% } %>>
   <div class="container"><h1><%= b.title %></h1><p><%= b.subtitle %></p>
@@ -28,6 +28,7 @@
 </div></section>
 <section class="section container"><h2>Jelajah KHDTK</h2><p><%= site.khdtk_intro %></p>
   <% if (khdtkPoints.length) { %><div class="map" data-khdtk-map data-points="<%= JSON.stringify(khdtkPoints) %>" role="region" aria-label="Peta sebaran KHDTK"></div><p class="muted">Klik penanda pada peta untuk melihat detail KHDTK.</p><% } %>
+  <%- include('partials/khdtk-stats') %>
   <div class="grid"><% khdtk.forEach(k => { %>
     <a class="card" href="<%= url('/khdtk/' + k.slug) %>"><%- include('partials/img', { src: k.photo, alt: k.name }) %><h3><%= k.name %></h3><p class="muted"><%= k.summary %></p></a>
   <% }) %></div><a class="btn" href="<%= url('/khdtk') %>">Lihat semua KHDTK</a></section>
@@ -42,5 +43,5 @@
   <div><h2>Media Sosial</h2><p>Ikuti kegiatan kami:</p>
     <p><% let any = false; [['instagram_url','Instagram'],['youtube_url','YouTube'],['facebook_url','Facebook'],['x_url','X']].forEach(s => { if (/^https?:\/\//.test(site[s[0]] || '')) { any = true; %><a class="btn small" href="<%= site[s[0]] %>" target="_blank" rel="noopener"><%= s[1] %></a> <% } }) %>
     <% if (!any) { %><span class="muted">Tautan media sosial diisi di Admin → Pengaturan.</span><% } %></p>
-    <h3>Layanan</h3><p><a class="btn" href="<%= url('/kunjungan') %>">Ajukan Kunjungan</a> <a class="btn ghost" href="<%= url('/simiti') %>">Buka SIMITI</a></p></div></section>
+    <h3>Layanan</h3><p><a class="btn" href="<%= url('/kunjungan') %>">Ajukan Kunjungan</a> <a class="btn ghost" href="<%= url('/simiti') %>" target="_blank" rel="noopener">Buka SIMITI</a></p></div></section>
 <%- include('partials/footer') %>

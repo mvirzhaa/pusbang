@@ -12,15 +12,28 @@
 <body>
 <header class="nav">
   <div class="container nav-inner">
-    <a class="brand" href="<%= url('/') %>"><img class="logo" src="<%= url('/img/logo.png') %>" alt="Logo Kementerian Kehutanan" width="40" height="40"><span><strong><%= site.site_name %></strong><small><%= site.parent_org %></small></span></a>
+    <a class="brand" href="<%= url('/') %>"><img class="logo" src="<%= url('/img/logo.png') %>" alt="Logo Kementerian Kehutanan" width="40" height="40"><span><strong><%= site.full_name || site.site_name %></strong><small><%= site.parent_org %></small></span></a>
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu">
     <label for="nav-toggle" class="burger" aria-hidden="true">☰</label>
     <nav class="links">
-      <% [['/', 'Beranda'], ['/profil', 'Profil'], ['/khdtk', 'KHDTK'], ['/berita', 'Berita'], ['/galeri', 'Galeri'], ['/publikasi', 'Publikasi'], ['/kunjungan', 'Kunjungan']].forEach(l => { %>
-        <a href="<%= url(l[0]) %>" class="<%= (l[0] === '/' ? path === '/' : path.startsWith(l[0])) ? 'active' : '' %>"><%= l[1] %></a>
+      <% const on = pre => (pre === '/' ? path === '/' : path === pre || path.startsWith(pre + '/')); %>
+      <a href="<%= url('/') %>" class="<%= on('/') ? 'active' : '' %>">Beranda</a>
+      <div class="dd">
+        <a href="<%= url('/profil') %>" class="dd-btn <%= on('/profil') ? 'active' : '' %>" aria-haspopup="true">Profil <span aria-hidden="true">▾</span></a>
+        <div class="dd-menu">
+          <a href="<%= url('/profil') %>" class="<%= path === '/profil' ? 'active' : '' %>">Profil Kantor</a>
+          <a href="<%= url('/profil/pimpinan') %>" class="<%= path === '/profil/pimpinan' ? 'active' : '' %>">Profil Pimpinan</a>
+        </div>
+      </div>
+      <% [['/khdtk', 'KHDTK'], ['/berita', 'Berita'], ['/galeri', 'Galeri'], ['/publikasi', 'Publikasi'], ['/kunjungan', 'Kunjungan']].forEach(l => { %>
+        <a href="<%= url(l[0]) %>" class="<%= on(l[0]) ? 'active' : '' %>"><%= l[1] %></a>
       <% }) %>
-      <a class="btn small" href="<%= url('/simiti') %>" rel="noopener">SIMITI</a>
+      <a class="btn small" href="<%= url('/simiti') %>" target="_blank" rel="noopener">SIMITI</a>
+      <a class="search-toggle" href="<%= url('/cari') %>" aria-label="Cari" title="Cari" data-search-toggle><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a>
     </nav>
   </div>
+<form class="searchbar" action="<%= url('/cari') %>" method="get" role="search" hidden>
+  <div class="container"><input type="search" name="q" placeholder="Cari berita, KHDTK, publikasi, galeri…" aria-label="Kata kunci" maxlength="100" value="<%= typeof qtext !== 'undefined' ? qtext : '' %>"><button class="btn small" type="submit">Cari</button></div>
+</form>
 </header>
 <main>

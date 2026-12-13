@@ -18,7 +18,7 @@ const settings = {
   map_url: '',
   email: 'info@example.go.id',
   phone: '(000) 000-0000',
-  simiti_url: process.env.SIMITI_URL || 'https://example.go.id/simiti',
+  simiti_url: process.env.SIMITI_URL || 'https://demo.simiti.id/',
   instagram_url: '', youtube_url: '', facebook_url: '', x_url: '',
 };
 const lorem = '[Placeholder] Isi artikel contoh. Ganti dengan konten resmi melalui dashboard admin.\n\nParagraf kedua artikel contoh.';

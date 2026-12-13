@@ -1,8 +1,21 @@
 <%- include('../partials/admin-head') %>
 <h1>Pengajuan Kunjungan</h1>
-<% if (!rows.length) { %><p class="muted">Belum ada pengajuan.</p><% } %>
-<% rows.forEach(m => { %><article class="card msg <%= m.status === 'baru' ? 'unread' : '' %>">
-  <strong><%= m.name %></strong> <span class="tag"><%= m.status %></span> → <%= m.destination %><%= m.visit_date ? ' · ' + new Date(m.visit_date).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '' %>
+<form method="get" class="toolbar">
+  <input type="search" name="q" value="<%= q %>" placeholder="Cari di semua kolom…" aria-label="Cari">
+  <select name="status" data-autosubmit aria-label="Filter status"><option value="">Semua status</option>
+    <% ['baru','diproses','selesai'].forEach(s => { %><option <%= status === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+  <select name="tujuan" data-autosubmit aria-label="Filter tujuan"><option value="">Semua tujuan</option>
+    <% dests.forEach(d => { %><option <%= dest === d ? 'selected' : '' %>><%= d %></option><% }) %></select>
+  <label class="inline">Urutkan
+    <select name="sort" data-autosubmit><% [['created_at','Tanggal masuk'],['visit_date','Tanggal kunjungan'],['name','Nama'],['status','Status']].forEach(o => { %><option value="<%= o[0] %>" <%= sort === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %></select>
+    <select name="dir" data-autosubmit><option value="desc" <%= dir === 'desc' ? 'selected' : '' %>>Terbaru/Z-A</option><option value="asc" <%= dir === 'asc' ? 'selected' : '' %>>Terlama/A-Z</option></select></label>
+  <label class="inline">Tampil <select name="per" data-autosubmit><% PER_OPTIONS.forEach(n => { %><option <%= pg.per === n ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
+  <button class="btn small">Terapkan</button>
+  <% if (q || status || dest) { %><a href="<%= url('/admin/kunjungan') %>">Reset</a><% } %>
+</form>
+<% if (!rows.length) { %><p class="muted"><%= (q || status || dest) ? 'Tidak ada data yang cocok.' : 'Belum ada pengajuan.' %></p><% } %>
+<% rows.forEach((m, i) => { %><article class="card msg <%= m.status === 'baru' ? 'unread' : '' %>">
+  <strong><span class="muted"><%= pg.from + i %>.</span> <%= m.name %></strong> <span class="tag"><%= m.status %></span> → <%= m.destination %><%= m.visit_date ? ' · ' + new Date(m.visit_date).toLocaleDateString('id-ID', { dateStyle: 'long' }) : '' %>
   <p class="muted"><%= m.institution %> · <a href="mailto:<%= m.email %>"><%= m.email %></a> · <%= m.phone %> · <%= new Date(m.created_at).toLocaleString('id-ID') %></p>
   <p class="pre"><%= m.purpose %></p>
   <div class="actions">
@@ -10,4 +23,5 @@
       <select name="status"><% ['baru','diproses','selesai'].forEach(s => { %><option <%= m.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select> <button class="btn small">Ubah status</button></form>
     <% if (role === 'admin') { %><form method="post" action="<%= url('/admin/kunjungan/' + m.id + '/hapus') %>" data-confirm="Hapus pengajuan?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger">Hapus</button></form><% } %>
   </div></article><% }) %>
+<%- include('../partials/admin-pager') %>
 <%- include('../partials/admin-foot') %>

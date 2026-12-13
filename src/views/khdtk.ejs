@@ -1,6 +1,21 @@
 <%- include('partials/header') %>
 <section class="section container"><h1>Kawasan Hutan dengan Tujuan Khusus (KHDTK)</h1><p class="lead pre"><%= site.khdtk_intro %></p>
   <% if (khdtkPoints.length) { %><div class="map" data-khdtk-map data-points="<%= JSON.stringify(khdtkPoints) %>" role="region" aria-label="Peta sebaran KHDTK"></div><p class="muted">Klik penanda untuk melihat ringkasan, lalu buka halaman detailnya.</p><% } %>
-  <div class="grid"><% list.forEach(k => { %><a class="card" href="<%= url('/khdtk/' + k.slug) %>"><%- include('partials/img', { src: k.photo, alt: k.name }) %><h3><%= k.name %></h3><p class="muted"><%= k.summary %></p></a><% }) %></div>
+  <%- include('partials/khdtk-stats') %>
+  <form method="get" action="<%= url('/khdtk') %>" class="toolbar pubtoolbar" role="search">
+    <input type="search" name="q" value="<%= qtext %>" placeholder="Cari KHDTK (nama, lokasi, potensi…)" aria-label="Cari KHDTK">
+    <select name="provinsi" data-autosubmit aria-label="Filter provinsi"><option value="">Semua provinsi</option>
+      <% provinces.forEach(p => { %><option <%= prov === p ? 'selected' : '' %>><%= p %></option><% }) %></select>
+    <select name="urut" data-autosubmit aria-label="Urutkan"><option value="">Urutan bawaan</option>
+      <option value="nama" <%= sortKey === 'nama' ? 'selected' : '' %>>Nama A–Z</option><option value="provinsi" <%= sortKey === 'provinsi' ? 'selected' : '' %>>Provinsi</option></select>
+    <label class="inline">Tampil <select name="per" data-autosubmit><% PER_OPTS.forEach(n => { %><option <%= per === n ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
+    <button class="btn small" type="submit">Cari</button>
+    <% if (filtered || sortKey || per !== 10) { %><a href="<%= url('/khdtk') %>">Reset</a><% } %>
+  </form>
+  <p class="muted">Menampilkan <%= pg.from %>–<%= pg.to %> dari <%= total %> KHDTK</p>
+  <% if (!list.length) { %><p>Tidak ada KHDTK yang cocok. Coba kata kunci atau filter lain.</p><% } %>
+  <div class="grid"><% list.forEach(k => { %><a class="card" href="<%= url('/khdtk/' + k.slug) %>"><%- include('partials/img', { src: k.photo, alt: k.name }) %>
+    <% if (k.province) { %><span class="tag"><%= k.province %></span><% } %><h3><%= k.name %></h3><p class="muted"><%= k.summary %></p></a><% }) %></div>
+  <%- include('partials/pager') %>
 </section>
 <%- include('partials/footer') %>

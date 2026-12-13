@@ -1,0 +1,6 @@
+<%- include('partials/header') %>
+<section class="section container"><h1>Profil Pimpinan</h1>
+  <% if (!leaders.length) { %><p class="muted">Belum ada data pimpinan.</p><% } %>
+  <div class="grid"><% leaders.forEach(l => { %><article class="card"><%- include('partials/img', { src: l.photo, alt: l.name }) %><h3><%= l.name %></h3><p class="muted"><%= l.position %></p><p class="pre"><%= l.bio %></p></article><% }) %></div>
+</section>
+<%- include('partials/footer') %>

@@ -49,3 +49,24 @@ document.addEventListener('submit', function (e) {
     if (e.key === 'ArrowRight') show(idx + 1);
   });
 })();
+
+// Filter/pilihan pada toolbar daftar admin langsung diterapkan saat diubah
+document.addEventListener('change', function (e) {
+  var t = e.target;
+  if (t && t.hasAttribute && t.hasAttribute('data-autosubmit') && t.form) {
+    var pg = t.form.querySelector('input[name="page"]'); if (pg) pg.remove();
+    t.form.submit();
+  }
+});
+
+// Ikon pencarian di header: buka/tutup kolom cari (tanpa JS, ikon menuju halaman /cari)
+(function () {
+  var btn = document.querySelector('[data-search-toggle]'), bar = document.querySelector('.searchbar');
+  if (!btn || !bar) return;
+  btn.addEventListener('click', function (e) {
+    e.preventDefault();
+    bar.hidden = !bar.hidden;
+    if (!bar.hidden) bar.querySelector('input').focus();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !bar.hidden) { bar.hidden = true; btn.focus(); } });
+})();
