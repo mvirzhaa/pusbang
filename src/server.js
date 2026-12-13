@@ -21,10 +21,13 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
-app.use(helmet({ contentSecurityPolicy: { directives: {
-  defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'https:'], scriptSrc: ["'self'"],
-  styleSrc: ["'self'", "'unsafe-inline'"], frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
-  upgradeInsecureRequests: null } } }));
+app.use(helmet({
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  contentSecurityPolicy: { directives: {
+    defaultSrc: ["'self'"], imgSrc: ["'self'", 'data:', 'https:'], scriptSrc: ["'self'"],
+    styleSrc: ["'self'", "'unsafe-inline'"], frameSrc: ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+    upgradeInsecureRequests: null } }
+}));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(cookieSession({ name: 'sess', keys: [secret], httpOnly: true, sameSite: 'lax',
   path: basePath || '/',
