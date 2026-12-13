@@ -58,7 +58,7 @@ router.get('/berita', wrap(async (req, res) => {
   const total = (await q(`SELECT count(*)::int n FROM articles WHERE ${where}`, params))[0].n;
   const pg = pager(total, pageOf(req));
   const rows = await q(`SELECT * FROM articles WHERE ${where} ORDER BY published_at DESC, id DESC LIMIT ${PER_PAGE} OFFSET ${pg.offset}`, params);
-  res.render('berita', { title: cat ? CATS[cat] : 'Berita', rows, cat, pg, base: '/berita' + (cat ? '?kategori=' + cat + '&' : '?') });
+  res.render('berita', { title: cat ? CATS[cat] : 'Berita', rows, cat, pg, base: req.app.locals.url('/berita' + (cat ? '?kategori=' + cat + '&' : '?')) });
 }));
 router.get('/berita/:slug', wrap(async (req, res, next) => {
   const a = (await q('UPDATE articles SET views = views + 1 WHERE slug = $1 AND is_published RETURNING *', [req.params.slug]))[0];
@@ -70,7 +70,7 @@ router.get('/berita/:slug', wrap(async (req, res, next) => {
 router.get('/galeri', wrap(async (req, res) => {
   const total = (await q('SELECT count(*)::int n FROM gallery'))[0].n;
   const pg = pager(total, pageOf(req));
-  res.render('galeri', { title: 'Galeri', pg, base: '/galeri?',
+  res.render('galeri', { title: 'Galeri', pg, base: req.app.locals.url('/galeri?'),
     rows: await q(`SELECT * FROM gallery ORDER BY created_at DESC, id DESC LIMIT ${PER_PAGE} OFFSET ${pg.offset}`) });
 }));
 
@@ -80,7 +80,7 @@ router.get('/publikasi', wrap(async (req, res) => {
   const where = cat ? 'WHERE category = $1' : '', params = cat ? [cat] : [];
   const total = (await q(`SELECT count(*)::int n FROM publications ${where}`, params))[0].n;
   const pg = pager(total, pageOf(req));
-  res.render('publikasi', { title: 'Publikasi', cats, cat, pg, base: '/publikasi?' + (cat ? 'kategori=' + encodeURIComponent(cat) + '&' : ''),
+  res.render('publikasi', { title: 'Publikasi', cats, cat, pg, base: req.app.locals.url('/publikasi?' + (cat ? 'kategori=' + encodeURIComponent(cat) + '&' : '')),
     rows: await q(`SELECT * FROM publications ${where} ORDER BY published_at DESC, id DESC LIMIT ${PER_PAGE} OFFSET ${pg.offset}`, params) });
 }));
 router.get('/publikasi/:id/unduh', wrap(async (req, res, next) => {
@@ -94,7 +94,7 @@ router.get('/publikasi/:id/unduh', wrap(async (req, res, next) => {
 
 router.get('/simiti', (req, res) => {
   const u = res.locals.site.simiti_url;
-  /^https?:\/\//.test(u) ? res.redirect(u) : res.redirect('/');
+  /^https?:\/\//.test(u) ? res.redirect(u) : res.redirect(req.app.locals.url('/'));
 });
 
 const visitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
@@ -107,7 +107,7 @@ router.get('/kunjungan', wrap(async (req, res) => {
 router.post('/kunjungan', visitLimiter, wrap(async (req, res) => {
   const f = {};
   for (const k of ['name', 'institution', 'email', 'phone', 'destination', 'visit_date', 'purpose']) f[k] = String(req.body[k] || '').trim();
-  if (req.body.website) return res.redirect('/kunjungan?sent=1'); // honeypot
+  if (req.body.website) return res.redirect(req.app.locals.url('/kunjungan?sent=1')); // honeypot
   const names = await khdtkNames(), errors = [];
   if (!f.name || f.name.length > 100) errors.push('Nama wajib diisi (maks. 100 karakter).');
   if (f.institution.length > 150) errors.push('Instansi terlalu panjang.');
@@ -119,7 +119,7 @@ router.post('/kunjungan', visitLimiter, wrap(async (req, res) => {
   if (errors.length) return res.status(400).render('kunjungan', { title: 'Kunjungan', sent: false, errors, form: f, khdtk: names });
   await db.query('INSERT INTO visit_requests(name,institution,email,phone,destination,visit_date,purpose) VALUES ($1,$2,$3,$4,$5,$6,$7)',
     [f.name, f.institution, f.email, f.phone, f.destination, f.visit_date || null, f.purpose]);
-  res.redirect('/kunjungan?sent=1');
+  res.redirect(req.app.locals.url('/kunjungan?sent=1'));
 }));
 
 module.exports = router;

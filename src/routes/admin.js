@@ -63,12 +63,12 @@ router.post('/login', loginLimiter, wrap(async (req, res) => {
   const ok = rows[0] && await bcrypt.compare(String(req.body.password || ''), rows[0].password_hash);
   if (!ok) return res.status(401).render('admin/login', { title: 'Login', error: 'Username atau password salah.' });
   req.session = { csrf: req.session.csrf, adminId: rows[0].id, adminName: rows[0].username, role: rows[0].role };
-  res.redirect('/admin');
+  res.redirect(req.app.locals.url('/admin'));
 }));
-router.post('/logout', (req, res) => { req.session = null; res.redirect('/admin/login'); });
+router.post('/logout', (req, res) => { req.session = null; res.redirect(req.app.locals.url('/admin/login')); });
 
 router.use((req, res, next) => {
-  if (!req.session.adminId) return res.redirect('/admin/login');
+  if (!req.session.adminId) return res.redirect(req.app.locals.url('/admin/login'));
   Object.assign(res.locals, { admin: req.session.adminName, role: req.session.role, R });
   next();
 });
@@ -101,7 +101,7 @@ router.get('/pengaturan', onlyAdmin, (req, res) => res.render('admin/settings', 
 router.post('/pengaturan', onlyAdmin, wrap(async (req, res) => {
   for (const [k] of settingKeys)
     await db.query('INSERT INTO site_settings(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [k, String(req.body[k] || '').slice(0, 10000)]);
-  res.redirect('/admin/pengaturan?saved=1');
+  res.redirect(req.app.locals.url('/admin/pengaturan?saved=1'));
 }));
 
 // ---------- Pengajuan kunjungan ----------
@@ -111,10 +111,10 @@ router.get('/kunjungan', wrap(async (req, res) => {
 router.post('/kunjungan/:id/status', wrap(async (req, res) => {
   if (['baru', 'diproses', 'selesai'].includes(req.body.status))
     await db.query('UPDATE visit_requests SET status = $1 WHERE id = $2', [req.body.status, Number(req.params.id) || 0]);
-  res.redirect('/admin/kunjungan');
+  res.redirect(req.app.locals.url('/admin/kunjungan'));
 }));
 router.post('/kunjungan/:id/hapus', onlyAdmin, wrap(async (req, res) => {
-  await db.query('DELETE FROM visit_requests WHERE id = $1', [Number(req.params.id) || 0]); res.redirect('/admin/kunjungan');
+  await db.query('DELETE FROM visit_requests WHERE id = $1', [Number(req.params.id) || 0]); res.redirect(req.app.locals.url('/admin/kunjungan'));
 }));
 
 // ---------- Pengguna (admin) ----------
@@ -123,15 +123,15 @@ router.get('/pengguna', onlyAdmin, wrap(async (req, res) => {
 }));
 router.post('/pengguna', onlyAdmin, wrap(async (req, res) => {
   const u = String(req.body.username || '').trim(), p = String(req.body.password || ''), role = req.body.role === 'admin' ? 'admin' : 'editor';
-  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(u) || p.length < 8) return res.redirect('/admin/pengguna?error=' + encodeURIComponent('Username 3–40 karakter (huruf/angka/._-) dan password minimal 8 karakter.'));
+  if (!/^[a-zA-Z0-9._-]{3,40}$/.test(u) || p.length < 8) return res.redirect(req.app.locals.url('/admin/pengguna?error=' + encodeURIComponent('Username 3–40 karakter (huruf/angka/._-) dan password minimal 8 karakter.')));
   await db.query(`INSERT INTO admins(username,password_hash,role) VALUES ($1,$2,$3)
     ON CONFLICT (username) DO UPDATE SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role`, [u, await bcrypt.hash(p, 10), role]);
-  res.redirect('/admin/pengguna');
+  res.redirect(req.app.locals.url('/admin/pengguna'));
 }));
 router.post('/pengguna/:id/hapus', onlyAdmin, wrap(async (req, res) => {
   const id = Number(req.params.id) || 0;
   if (id !== req.session.adminId) await db.query('DELETE FROM admins WHERE id = $1', [id]);
-  res.redirect('/admin/pengguna');
+  res.redirect(req.app.locals.url('/admin/pengguna'));
 }));
 
 // ---------- CRUD generik ----------
@@ -172,7 +172,7 @@ router.post(`/:key(${KEYS})/simpan`, cfgOr404, upload.any(), csrfOk, wrap(async 
   const cfg = R[req.params.key], id = Number(req.body.id) || 0, body = req.body;
   const files = Object.fromEntries((req.files || []).map(f => [f.fieldname, f]));
   const old = id ? (await db.query(`SELECT * FROM ${cfg.table} WHERE id = $1`, [id])).rows[0] : null;
-  if (id && !old) return res.redirect('/admin/' + req.params.key);
+  if (id && !old) return res.redirect(req.app.locals.url('/admin/' + req.params.key));
 
   const cols = [], vals = [], errors = [], toRemove = [];
   for (const f of cfg.fields) {
@@ -213,14 +213,14 @@ router.post(`/:key(${KEYS})/simpan`, cfgOr404, upload.any(), csrfOk, wrap(async 
   if (id) await db.query(`UPDATE ${cfg.table} SET ${cols.map((c, i) => `${c} = $${i + 1}`).join(', ')} WHERE id = $${cols.length + 1}`, [...vals, id]);
   else await db.query(`INSERT INTO ${cfg.table}(${cols.join(',')}) VALUES (${cols.map((_, i) => '$' + (i + 1)).join(',')})`, vals);
   toRemove.forEach(([k, n]) => removeFile(k, n));
-  res.redirect('/admin/' + req.params.key);
+  res.redirect(req.app.locals.url('/admin/' + req.params.key));
 }));
 
 router.post(`/:key(${KEYS})/:id(\\d+)/hapus`, cfgOr404, onlyAdmin, wrap(async (req, res) => {
   const cfg = R[req.params.key];
   const { rows } = await db.query(`DELETE FROM ${cfg.table} WHERE id = $1 RETURNING *`, [Number(req.params.id)]);
   if (rows[0]) cfg.fields.forEach(f => { if (f.type === 'image' && rows[0][f.name]) removeFile('images', rows[0][f.name]); if (f.type === 'file' && rows[0][f.name]) removeFile('docs', rows[0][f.name]); });
-  res.redirect('/admin/' + req.params.key);
+  res.redirect(req.app.locals.url('/admin/' + req.params.key));
 }));
 
 router.use((err, req, res, next) => {

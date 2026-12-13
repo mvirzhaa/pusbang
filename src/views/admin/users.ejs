@@ -2,10 +2,10 @@
 <h1>Pengguna</h1>
 <% if (error) { %><div class="alert err"><%= error %></div><% } %>
 <table class="table"><tr><th>Username</th><th>Peran</th><th></th></tr>
-<% rows.forEach(u => { %><tr><td><%= u.username %></td><td><%= u.role %></td><td class="actions"><% if (u.username !== admin) { %><form method="post" action="/admin/pengguna/<%= u.id %>/hapus" data-confirm="Hapus pengguna ini?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger">Hapus</button></form><% } %></td></tr><% }) %></table>
+<% rows.forEach(u => { %><tr><td><%= u.username %></td><td><%= u.role %></td><td class="actions"><% if (u.username !== admin) { %><form method="post" action="<%= url('/admin/pengguna/' + u.id + '/hapus') %>" data-confirm="Hapus pengguna ini?"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn danger">Hapus</button></form><% } %></td></tr><% }) %></table>
 <h2>Tambah / reset pengguna</h2>
 <p class="muted">Admin: akses penuh. Editor: dapat menambah dan mengubah konten, tetapi tidak dapat menghapus, mengubah pengaturan, atau mengelola pengguna. Username yang sudah ada akan di-reset password dan perannya.</p>
-<form method="post" action="/admin/pengguna" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>">
+<form method="post" action="<%= url('/admin/pengguna') %>" class="form"><input type="hidden" name="_csrf" value="<%= csrf %>">
   <label>Username<input name="username" required></label><label>Password (min. 8)<input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
   <label>Peran<select name="role"><option value="editor">editor</option><option value="admin">admin</option></select></label><button class="btn">Simpan</button></form>
 <%- include('../partials/admin-foot') %>

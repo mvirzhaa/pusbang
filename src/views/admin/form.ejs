@@ -1,7 +1,7 @@
 <%- include('../partials/admin-head') %>
 <h1><%= title %></h1>
 <% if (error) { %><div class="alert err"><%= error %></div><% } %>
-<form method="post" action="/admin/<%= key %>/simpan" enctype="multipart/form-data" class="form">
+<form method="post" action="<%= url('/admin/' + key + '/simpan') %>" enctype="multipart/form-data" class="form">
   <input type="hidden" name="_csrf" value="<%= csrf %>">
   <input type="hidden" name="id" value="<%= row.id || '' %>">
   <% cfg.fields.forEach(f => { const v = row[f.name]; %>
@@ -11,7 +11,7 @@
       <% f.options.forEach(o => { %><option value="<%= o[0] %>" <%= String(v) === String(o[0]) ? 'selected' : '' %>><%= o[1] %></option><% }) %></select>
     <% } else if (f.type === 'checkbox') { %><input type="checkbox" name="<%= f.name %>" <%= (v === true || v === 'on') ? 'checked' : '' %>>
     <% } else if (f.type === 'image') { %>
-      <% if (v) { %><img class="thumb" src="/uploads/images/<%= v %>" alt=""><span class="inline"><input type="checkbox" name="remove_<%= f.name %>"> hapus gambar saat ini</span><% } %>
+      <% if (v) { %><img class="thumb" src="<%= url('/uploads/images/' + v) %>" alt=""><span class="inline"><input type="checkbox" name="remove_<%= f.name %>"> hapus gambar saat ini</span><% } %>
       <input type="file" name="<%= f.name %>" accept="image/*">
       <% if (f.crop) { %><span class="inline">Potong otomatis: <select name="crop_<%= f.name %>"><option value="">Tanpa potong (hanya diperkecil dan dikompres)</option><option value="16:9">16:9 (lanskap)</option><option value="4:3">4:3</option><option value="1:1">1:1 (persegi)</option><option value="3:4">3:4 (potret)</option></select></span><% } %>
     <% } else if (f.type === 'file') { %>
@@ -19,6 +19,6 @@
       <input type="file" name="<%= f.name %>" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip">
     <% } else { %><input type="<%= f.type %>" name="<%= f.name %>" value="<%= v instanceof Date ? v.toISOString().slice(0, 10) : (v ?? '') %>" <%= f.required ? 'required' : '' %>><% } %>
   </label><% }) %>
-  <div><button class="btn" type="submit">Simpan</button> <a href="/admin/<%= key %>">Batal</a></div>
+  <div><button class="btn" type="submit">Simpan</button> <a href="<%= url('/admin/' + key) %>">Batal</a></div>
 </form>
 <%- include('../partials/admin-foot') %>

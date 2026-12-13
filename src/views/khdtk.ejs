@@ -1,5 +1,5 @@
 <%- include('partials/header') %>
 <section class="section container"><h1>Kawasan Hutan dengan Tujuan Khusus (KHDTK)</h1><p class="lead pre"><%= site.khdtk_intro %></p>
-  <div class="grid"><% list.forEach(k => { %><a class="card" href="/khdtk/<%= k.slug %>"><%- include('partials/img', { src: k.photo, alt: k.name }) %><h3><%= k.name %></h3><p class="muted"><%= k.summary %></p></a><% }) %></div>
+  <div class="grid"><% list.forEach(k => { %><a class="card" href="<%= url('/khdtk/' + k.slug) %>"><%- include('partials/img', { src: k.photo, alt: k.name }) %><h3><%= k.name %></h3><p class="muted"><%= k.summary %></p></a><% }) %></div>
 </section>
 <%- include('partials/footer') %>

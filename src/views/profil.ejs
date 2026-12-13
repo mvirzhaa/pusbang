@@ -5,7 +5,7 @@
   <h2>Struktur Organisasi</h2><p class="pre"><%= site.org_structure %></p>
   <h2>Lokasi Kantor</h2><p><%= site.address %></p>
   <% if (/^https:\/\//.test(site.map_url)) { %><p><a href="<%= site.map_url %>" target="_blank" rel="noopener">Buka peta</a></p><% } %>
-  <h2>Sekilas KHDTK</h2><p><% khdtk.forEach(k => { %><a class="tag" href="/khdtk/<%= k.slug %>"><%= k.name %></a> <% }) %></p>
+  <h2>Sekilas KHDTK</h2><p><% khdtk.forEach(k => { %><a class="tag" href="<%= url('/khdtk/' + k.slug) %>"><%= k.name %></a> <% }) %></p>
   <h2>Profil Pimpinan</h2>
   <div class="grid"><% leaders.forEach(l => { %><article class="card"><%- include('partials/img', { src: l.photo, alt: l.name }) %><h3><%= l.name %></h3><p class="muted"><%= l.position %></p><p class="pre"><%= l.bio %></p></article><% }) %></div>
 </section>
