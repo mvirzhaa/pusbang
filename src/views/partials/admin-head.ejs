@@ -6,13 +6,21 @@
 <div class="adm-layout">
 <aside class="sidebar">
   <a class="brand" href="<%= url('/admin') %>"><strong>Admin</strong><small><%= admin %> (<%= role %>)</small></a>
-  <a href="<%= url('/admin') %>">Dashboard</a><a href="<%= url('/admin/statistik') %>">Statistik</a>
-  <span class="sep">Profil</span>
-  <a href="<%= url('/admin/profil-kantor') %>" class="<%= path === '/profil-kantor' ? 'on' : '' %>">Profil Kantor</a><a href="<%= url('/admin/leaders') %>" class="<%= path.startsWith('/leaders') ? 'on' : '' %>">Profil Pimpinan</a>
-  <span class="sep">Konten</span>
-  <% ['banners','announcements','articles','article_categories','events','gallery','gallery_categories','publications','khdtk'].forEach(k => { %><a href="<%= url('/admin/' + k) %>" class="<%= path === '/' + k || path.startsWith('/' + k + '/') ? 'on' : '' %>"><%= R[k].label %></a><% }) %>
-  <span class="sep">Layanan</span><a href="<%= url('/admin/kunjungan') %>">Pengajuan Kunjungan</a>
-  <% if (role === 'admin') { %><span class="sep">Sistem</span><a href="<%= url('/admin/pengaturan') %>" class="<%= path === '/pengaturan' ? 'on' : '' %>">Pengaturan</a><a href="<%= url('/admin/pengguna') %>">Pengguna</a><% } %>
+  <% const isOn = h => path === '/admin' + h || path.startsWith('/admin' + h + '/');
+     const sections = [
+       ['profil', 'Profil', [['/profil-kantor', 'Profil Kantor'], ['/leaders', 'Profil Pimpinan']]],
+       ['konten', 'Konten', ['banners','announcements','articles','article_categories','events','gallery','gallery_categories','publications','khdtk'].map(k => ['/' + k, R[k].label])],
+       ['layanan', 'Layanan', [['/kunjungan', 'Pengajuan Kunjungan']]],
+     ];
+     if (role === 'admin') sections.push(['sistem', 'Sistem', [['/pengaturan', 'Pengaturan'], ['/pengguna', 'Pengguna']]]); %>
+  <a href="<%= url('/admin') %>" class="<%= path === '/admin' || path === '/admin/' ? 'on' : '' %>">Dashboard</a>
+  <a href="<%= url('/admin/statistik') %>" class="<%= isOn('/statistik') ? 'on' : '' %>">Statistik</a>
+  <% sections.forEach(sec => { const act = sec[2].some(i => isOn(i[0])); %>
+  <details class="sb-sec" data-sec="<%= sec[0] %>" <%= act ? 'open data-active' : '' %>>
+    <summary><%= sec[1] %></summary>
+    <% sec[2].forEach(i => { %><a href="<%= url('/admin' + i[0]) %>" class="<%= isOn(i[0]) ? 'on' : '' %>"><%= i[1] %></a><% }) %>
+  </details>
+  <% }) %>
   <span class="sep"></span><a href="<%= url('/') %>" target="_blank">Lihat situs ↗</a>
   <form method="post" action="<%= url('/admin/logout') %>"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="linkbtn">Keluar</button></form>
 </aside>

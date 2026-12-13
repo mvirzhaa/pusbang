@@ -70,3 +70,20 @@ document.addEventListener('change', function (e) {
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !bar.hidden) { bar.hidden = true; btn.focus(); } });
 })();
+
+// Sidebar admin: bagian menu dapat dibuka/tutup (accordion); keadaan diingat di browser.
+(function () {
+  var secs = document.querySelectorAll('details.sb-sec');
+  if (!secs.length) return;
+  var KEY = 'admSidebar', saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+  secs.forEach(function (d) {
+    var name = d.getAttribute('data-sec');
+    if (!d.hasAttribute('data-active') && saved[name] === true) d.open = true;   // bagian halaman aktif selalu terbuka
+    if (!d.hasAttribute('data-active') && saved[name] === false) d.open = false;
+    d.addEventListener('toggle', function () {
+      saved[name] = d.open;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    });
+  });
+})();
