@@ -22,7 +22,7 @@
     <% } else if (f.type === 'file') { %>
       <% if (v) { %><span class="inline">Berkas saat ini: <%= row.original_name || v %> (unggah baru untuk mengganti)</span><% } %>
       <input type="file" name="<%= f.name %>" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip">
-    <% } else { %><input type="<%= f.type %>" name="<%= f.name %>" value="<%= v instanceof Date ? v.toISOString().slice(0, 10) : (v ?? '') %>" <%= f.required ? 'required' : '' %>><% } %>
+    <% } else { %><input type="<%= f.type %>" <%- f.min !== undefined && f.type === 'number' ? 'min="' + f.min + '" max="' + f.max + '"' : '' %> name="<%= f.name %>" value="<%= v instanceof Date ? v.toISOString().slice(0, 10) : (v ?? '') %>" <%= f.required ? 'required' : '' %>><% } %>
   </label><% } }) %>
   <div><button class="btn" type="submit">Simpan</button> <a href="<%= url('/admin/' + key) %>">Batal</a></div>
 </form>

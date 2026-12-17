@@ -2,9 +2,9 @@
 <footer class="footer">
   <div class="container footer-grid">
     <div><strong><%= site.full_name %></strong><p><%= site.parent_org %></p></div>
-    <div><strong>Kontak</strong><p><%= site.address %><br><%= site.phone %><br><a href="mailto:<%= site.email %>"><%= site.email %></a></p></div>
+    <div><strong>Kontak</strong><p><% if (real(site.address)) { %><%= site.address %><br><% } %><% if (real(site.phone)) { %><%= site.phone %><br><% } %><% if (real(site.whatsapp)) { %>WhatsApp: <%= site.whatsapp %><br><% } %><% if (real(site.office_hours)) { %><%= site.office_hours %><br><% } %><% if (real(site.email)) { %><a href="mailto:<%= site.email %>"><%= site.email %></a><% } %></p></div>
     <div><strong>Tautan</strong><p>
-      <a href="<%= url('/simiti') %>" target="_blank" rel="noopener">SIMITI</a><br><a href="<%= url('/kunjungan') %>">Ajukan kunjungan</a>
+      <a href="<%= url('/simiti') %>" target="_blank" rel="noopener">SIMITI</a><br><a href="<%= url('/layanan/kunjungan') %>">Ajukan kunjungan</a>
       <% [['instagram_url','Instagram'],['youtube_url','YouTube'],['facebook_url','Facebook'],['x_url','X']].forEach(s => { if (/^https?:\/\//.test(site[s[0]] || '')) { %><br><a href="<%= site[s[0]] %>" rel="noopener" target="_blank"><%= s[1] %></a><% } }) %>
     </p></div>
   </div>

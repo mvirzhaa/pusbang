@@ -3,7 +3,8 @@
   <h2>Tentang Pusbang Mitigasi</h2><p class="lead"><%= site.intro %></p>
   <h2>Tugas dan Fungsi</h2><p class="pre"><%= site.tusi %></p>
   <h2>Struktur Organisasi</h2><p class="pre"><%= site.org_structure %></p>
-  <h2>Lokasi Kantor</h2><p><%= site.address %></p>
+  <h2>Lokasi Kantor</h2><% if (real(site.address)) { %><p class="pre"><%= site.address %></p><% } else { %><p class="muted">Alamat kantor belum diisi.</p><% } %>
+  <% if (real(site.email) || real(site.phone) || real(site.whatsapp) || real(site.office_hours)) { %><p><% if (real(site.email)) { %>Email: <a href="mailto:<%= site.email %>"><%= site.email %></a><br><% } %><% if (real(site.phone)) { %>Telepon: <%= site.phone %><br><% } %><% if (real(site.whatsapp)) { %>WhatsApp: <%= site.whatsapp %><br><% } %><% if (real(site.office_hours)) { %>Jam layanan: <%= site.office_hours %><% } %></p><% } %>
   <% if (/^https:\/\//.test(site.map_url)) { %><p><a href="<%= site.map_url %>" target="_blank" rel="noopener">Buka peta</a></p><% } %>
   <h2>Sekilas KHDTK</h2><p><% khdtk.forEach(k => { %><a class="tag" href="<%= url('/khdtk/' + k.slug) %>"><%= k.name %></a> <% }) %></p>
   <p><a class="btn" href="<%= url('/profil/pimpinan') %>">Lihat Profil Pimpinan →</a></p>

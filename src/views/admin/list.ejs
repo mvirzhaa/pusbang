@@ -22,7 +22,7 @@
   <tr>
     <th class="num">No</th>
     <% cfg.list.forEach(c => { const f = cfg.fields.find(x => x.name === c);
-       const label = f ? f.label.replace(/ \(.*/, '') : ({ views: 'Dibaca', downloads: 'Unduhan', kind: 'Jenis', slug: 'Slug' })[c] || c;
+       const label = f ? f.label.replace(/ \(.*/, '') : ({ views: 'Dibaca', downloads: 'Unduhan', kind: 'Jenis', slug: 'Slug', created_at: 'Tanggal dibuat' })[c] || c;
        const active = sort === c; const nd = active && dir === 'asc' ? 'desc' : 'asc'; %>
       <th><a class="sort <%= active ? 'on' : '' %>" href="<%= qs({ sort: c, dir: nd, page: null }) %>"><%= label %> <span><%= active ? (dir === 'asc' ? '▲' : '▼') : '↕' %></span></a></th>
     <% }) %><th></th>
@@ -31,6 +31,7 @@
     <td class="num"><%= pg.from + i %></td>
     <% cfg.list.forEach(c => { let v = r[c];
        if (typeof v === 'boolean') v = v ? 'Ya' : 'Tidak';
+       else if (c === 'created_at' && v) v = new Date(v).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
        else if (v instanceof Date) v = localDate(v);
        else if (labels[c] && labels[c][String(v)]) v = labels[c][String(v)]; %><td><%= v %></td><% }) %>
     <td class="actions"><a href="<%= url('/admin/' + key + '/' + r.id + '/ubah') %>">Ubah</a>

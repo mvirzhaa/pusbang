@@ -1,4 +1,5 @@
 require('dotenv').config();
+process.env.TZ = process.env.TZ || 'Asia/Jakarta';
 const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
@@ -55,6 +56,8 @@ sub.use(async (req, res, next) => {
   try {
     const { rows } = await db.query('SELECT key, value FROM site_settings');
     res.locals.site = Object.fromEntries(rows.map(r => [r.key, r.value]));
+    // true bila nilai sudah diisi sungguhan (bukan kosong/placeholder bawaan)
+    res.locals.real = v => !!v && !/placeholder|example\.go\.id|\(000\)/i.test(v);
     if (req.method === 'GET' && !req.path.startsWith('/admin') && !/\.[a-z0-9]+$/i.test(req.path)
         && !/bot|crawl|spider|slurp/i.test(req.headers['user-agent'] || '')) {
       db.query(`INSERT INTO page_views(day,path,count) VALUES (CURRENT_DATE,$1,1)

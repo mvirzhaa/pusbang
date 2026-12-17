@@ -5,7 +5,8 @@
   <a class="card" href="<%= url('/admin/gallery') %>"><h3><%= c.gallery %></h3><p>Item galeri</p></a>
   <a class="card" href="<%= url('/admin/publications') %>"><h3><%= c.publications %></h3><p>Publikasi</p></a>
   <a class="card" href="<%= url('/admin/khdtk') %>"><h3><%= c.khdtk %></h3><p>KHDTK</p></a>
-  <a class="card" href="<%= url('/admin/layanan/kunjungan') %>"><h3><%= c.newVisits %></h3><p>Permintaan layanan baru</p></a>
+  <div class="card"><h3><%= c.newVisits %></h3><p>Permintaan layanan baru</p>
+    <p class="svc-links"><% Object.entries(SERVICE_LABELS).forEach(([k, l]) => { %><a href="<%= url('/admin/layanan/' + k + '?status=baru') %>"><%= l %> <strong><%= c.newByType[k] || 0 %></strong></a><% }) %></p></div>
   <a class="card" href="<%= url('/admin/statistik') %>"><h3><%= c.views30 %></h3><p>Kunjungan halaman (30 hari)</p></a>
 </div>
 <%- include('../partials/admin-foot') %>

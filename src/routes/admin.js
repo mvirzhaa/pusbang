@@ -73,12 +73,15 @@ const settingKeys = [
   ['site_name', 'Nama singkat', 'text'], ['full_name', 'Nama lengkap', 'text'], ['parent_org', 'Induk organisasi', 'text'], ['tagline', 'Tagline', 'text'],
   ['welcome_text', 'Teks sambutan kepala pusat', 'textarea'], ['khdtk_intro', 'Pengantar umum KHDTK', 'textarea'],
   ['visit_info', 'Informasi kunjungan', 'textarea'],
-  ['email', 'Email', 'text'], ['phone', 'Telepon', 'text'], ['simiti_url', 'Tautan SIMITI (https://…)', 'text'],
+  ['simiti_url', 'Tautan SIMITI (https://…)', 'text'],
   ['instagram_url', 'Instagram', 'text'], ['youtube_url', 'YouTube', 'text'], ['facebook_url', 'Facebook', 'text'], ['x_url', 'X (Twitter)', 'text'],
 ];
 const officeKeys = [
   ['intro', 'Tentang Pusbang Mitigasi', 'textarea'], ['tusi', 'Tugas dan fungsi', 'textarea'], ['org_structure', 'Struktur organisasi', 'textarea'],
-  ['address', 'Alamat kantor (lokasi)', 'textarea'], ['map_url', 'Tautan peta kantor (https://…)', 'text'],
+];
+const contactKeys = [
+  ['address', 'Alamat kantor', 'textarea'], ['email', 'Email', 'text'], ['phone', 'Telepon kantor', 'text'], ['whatsapp', 'No. WhatsApp', 'text'],
+  ['office_hours', 'Jam layanan (mis. Senin–Jumat, 08.00–16.00 WIB)', 'text'], ['map_url', 'Tautan peta kantor (https://…)', 'text'],
 ];
 
 // ---------- Login ----------
@@ -115,9 +118,10 @@ const csrfOk = (req, res, next) => req.body._csrf === req.session.csrf ? next() 
 // ---------- Dashboard & statistik ----------
 router.get('/', wrap(async (req, res) => {
   const n = async (t, w = '') => (await db.query(`SELECT count(*)::int n FROM ${t} ${w}`)).rows[0].n;
-  res.render('admin/dashboard', { title: 'Dashboard', c: {
+  res.render('admin/dashboard', { title: 'Dashboard', SERVICE_LABELS: { 'buku-tamu': 'Buku Tamu', kunjungan: 'Kunjungan', 'permohonan-data': 'Permohonan Data', pengaduan: 'Pengaduan' }, c: {
     articles: await n('articles'), gallery: await n('gallery'), publications: await n('publications'), khdtk: await n('khdtk'),
     newVisits: await n('service_requests', "WHERE status = 'baru'"),
+    newByType: Object.fromEntries((await db.query("SELECT type, count(*)::int n FROM service_requests WHERE status = 'baru' GROUP BY type")).rows.map(r => [r.type, r.n])),
     views30: (await db.query("SELECT COALESCE(sum(count),0)::int n FROM page_views WHERE day > CURRENT_DATE - 30")).rows[0].n } });
 }));
 
@@ -142,6 +146,7 @@ router.get('/statistik', wrap(async (req, res) => {
 const settingPages = {
   pengaturan: { title: 'Pengaturan Situs', keys: settingKeys },
   'profil-kantor': { title: 'Profil Kantor', keys: officeKeys },
+  'kontak': { title: 'Kontak & Alamat', keys: contactKeys },
 };
 for (const [slug, pg] of Object.entries(settingPages)) {
   router.get('/' + slug, onlyAdmin, (req, res) => res.render('admin/settings', { title: pg.title, action: slug, keys: pg.keys, saved: req.query.saved === '1' }));

@@ -177,3 +177,4 @@ mark{background:#fff0a8;padding:0 2px;border-radius:2px}
 .pubtable th{background:var(--alt);font-size:.85rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
 .pubtable .num{width:60px;text-align:right}.pubtable .yr{width:100px;text-align:center}
 .pubtable tr:last-child td{border-bottom:0}
+.svc-links{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.85rem}.svc-links a{text-decoration:none}
