@@ -87,3 +87,11 @@ document.addEventListener('change', function (e) {
     });
   });
 })();
+
+// Captcha: "Kode baru" memuat gambar baru tanpa memuat ulang halaman
+(function () {
+  var a = document.getElementById('captcha-refresh'), img = document.getElementById('captcha-img');
+  if (!a || !img) return;
+  var BASE = (document.querySelector('meta[name="base-path"]') || {}).content || '';
+  a.addEventListener('click', function (e) { e.preventDefault(); img.src = BASE + '/admin/captcha.svg?' + Date.now(); });
+})();

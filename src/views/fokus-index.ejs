@@ -1,0 +1,5 @@
+<%- include('partials/header') %>
+<section class="section container"><h1>Fokus</h1>
+  <div class="grid"><% Object.entries(FOKUS).forEach(([slug, f]) => { %><a class="card" href="<%= url('/fokus/' + slug) %>"><h3><%= f.label %></h3><p class="muted">Lihat daftar</p></a><% }) %></div>
+</section>
+<%- include('partials/footer') %>

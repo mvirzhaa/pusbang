@@ -3,7 +3,7 @@ const fs = require('fs');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const db = require('../db');
-const { uploadDir } = require('../uploads');
+const { uploadDir, letterUpload, saveLetter, removeFile } = require('../uploads');
 
 const router = express.Router();
 const q = async (sql, p) => (await db.query(sql, p)).rows;
@@ -42,6 +42,7 @@ router.get('/', wrap(async (req, res) => {
     khdtkStats: await khdtkStats(),
     gallery: await q('SELECT * FROM gallery ORDER BY created_at DESC, id DESC LIMIT 8'),
     pubs: await q('SELECT * FROM publications ORDER BY published_at DESC, id DESC LIMIT 4'),
+    infographics: await q('SELECT * FROM infographics ORDER BY sort_order, id DESC LIMIT 4'),
   });
 }));
 
@@ -178,13 +179,18 @@ router.get('/cari', wrap(async (req, res) => {
       r => ({ title: r.title, url: '/galeri', meta: r.kind === 'video' ? 'Video' : 'Foto', text: r.caption }));
     await run('Agenda', 'events', ['title', 'location', 'description'], '', 'event_date DESC, id DESC',
       r => ({ title: r.title, url: '/', meta: fmt(r.event_date) + (r.location ? ' · ' + r.location : ''), text: r.description || r.location }));
+    for (const [slug, fo] of Object.entries(FOKUS))
+      await run('Fokus: ' + fo.label, fo.table, ['title', "year::text"], '', 'year DESC, id',
+        r => ({ title: r.title, url: '/fokus/' + slug, meta: 'Tahun ' + r.year, text: r.title }));
+    await run('Infografis', 'infographics', ['title', 'caption'], '', 'sort_order, id DESC',
+      r => ({ title: r.title, url: '/layanan/infografis', meta: 'Infografis', text: r.caption }));
     await run('Pimpinan', 'leaders', ['name', 'position', 'bio'], '', 'sort_order, id',
       r => ({ title: r.name, url: '/profil/pimpinan', meta: r.position, text: r.bio }));
     // Halaman statis (teks dari Pengaturan)
     const s = res.locals.site;
     const pages = [
       ['/profil', 'Profil Kantor Pusbang Mitigasi', [s.intro, s.tusi, s.org_structure, s.address].join(' ')],
-      ['/kunjungan', 'Kunjungan', s.visit_info || ''],
+      ['/layanan/kunjungan', 'Layanan Kunjungan', s.visit_info || ''],
       ['/khdtk', 'Kawasan Hutan dengan Tujuan Khusus (KHDTK)', s.khdtk_intro || ''],
     ];
     for (const [url, title, text] of pages) {
@@ -203,29 +209,67 @@ router.get('/simiti', (req, res) => {
   /^https?:\/\//.test(u) ? res.redirect(u) : res.redirect(req.app.locals.url('/'));
 });
 
-const visitLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5, standardHeaders: true, legacyHeaders: false,
-  handler: (req, res) => res.status(429).render('kunjungan', { title: 'Kunjungan', sent: false, errors: ['Terlalu banyak pengiriman. Coba lagi nanti.'], form: req.body, khdtk: [] }) });
-const khdtkNames = async () => (await q('SELECT name FROM khdtk ORDER BY sort_order, id')).map(r => r.name);
-
-router.get('/kunjungan', wrap(async (req, res) => {
-  res.render('kunjungan', { title: 'Kunjungan', sent: req.query.sent === '1', errors: [], form: {}, khdtk: await khdtkNames() });
+// ---------- Fokus (tabel judul + tahun) ----------
+const FOKUS = {
+  'perencanaan-formulasi': { label: 'Perencanaan dan Formulasi', table: 'focus_perencanaan' },
+  'fasilitasi-penerapan': { label: 'Fasilitasi Penerapan', table: 'focus_fasilitasi' },
+  laboratorium: { label: 'Laboratorium', table: 'focus_laboratorium' },
+};
+router.get('/fokus', (req, res) => res.render('fokus-index', { title: 'Fokus', FOKUS }));
+router.get('/fokus/:slug', wrap(async (req, res, next) => {
+  const f = FOKUS[req.params.slug];
+  if (!f) return next();
+  const rows = await q(`SELECT * FROM ${f.table} ORDER BY year DESC, sort_order, id`);
+  res.render('fokus', { title: f.label, f, rows, FOKUS, slug: req.params.slug });
 }));
-router.post('/kunjungan', visitLimiter, wrap(async (req, res) => {
+
+// ---------- Layanan ----------
+const LAYANAN = {
+  'buku-tamu': { label: 'Buku Tamu', msg: 'Keperluan', letter: false, intro: 'Isi buku tamu untuk mencatat kunjungan atau kontak Anda ke Pusbang Mitigasi.' },
+  kunjungan: { label: 'Kunjungan', msg: 'Keperluan', letter: true, intro: 'Ajukan kunjungan ke kantor atau KHDTK. Lampirkan surat permohonan; tim kami akan menghubungi Anda melalui WhatsApp atau email.' },
+  'permohonan-data': { label: 'Permohonan Data', msg: 'Keperluan', letter: true, intro: 'Ajukan permohonan data atau informasi. Lampirkan surat permohonan dari instansi Anda.' },
+  pengaduan: { label: 'Pengaduan', msg: 'Isi pengaduan', letter: false, intro: 'Sampaikan pengaduan atau masukan Anda. Kami akan menindaklanjutinya.' },
+};
+const LAYANAN_RE = Object.keys(LAYANAN).join('|');
+router.get('/kunjungan', (req, res) => res.redirect(301, req.app.locals.url('/layanan/kunjungan')));
+router.get('/layanan', (req, res) => res.render('layanan-index', { title: 'Layanan', LAYANAN }));
+
+router.get('/layanan/infografis', wrap(async (req, res) => {
+  const total = (await q('SELECT count(*)::int n FROM infographics'))[0].n;
+  const pg = pager(total, pageOf(req));
+  res.render('infografis', { title: 'Infografis', pg, base: req.app.locals.url('/layanan/infografis?'),
+    rows: await q(`SELECT * FROM infographics ORDER BY sort_order, id DESC LIMIT ${PER_PAGE} OFFSET ${pg.offset}`) });
+}));
+
+const serviceView = (res, type, extra = {}) => res.render('layanan-form', { title: LAYANAN[type].label, type, svc: LAYANAN[type], LAYANAN, sent: false, errors: [], form: {}, ...extra });
+router.get(`/layanan/:type(${LAYANAN_RE})`, (req, res) => serviceView(res, req.params.type, { sent: req.query.sent === '1' }));
+
+const serviceLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
+  handler: (req, res) => serviceView(res.status(429), req.params.type, { errors: ['Terlalu banyak pengiriman. Coba lagi nanti.'], form: req.body || {} }) });
+const letterMw = (req, res, next) => letterUpload.single('letter')(req, res, err => { if (err) req.uploadError = err.code === 'LIMIT_FILE_SIZE' ? 'Ukuran surat maksimal 5 MB.' : 'Surat tidak dapat diunggah.'; next(); });
+
+router.post(`/layanan/:type(${LAYANAN_RE})`, serviceLimiter, letterMw, wrap(async (req, res) => {
+  const type = req.params.type, svc = LAYANAN[type];
+  if (!req.body || req.body._csrf !== req.session.csrf) return res.status(403).send('Token CSRF tidak valid. Muat ulang halaman dan coba lagi.');
   const f = {};
-  for (const k of ['name', 'institution', 'email', 'phone', 'destination', 'visit_date', 'purpose']) f[k] = String(req.body[k] || '').trim();
-  if (req.body.website) return res.redirect(req.app.locals.url('/kunjungan?sent=1')); // honeypot
-  const names = await khdtkNames(), errors = [];
+  for (const k of ['name', 'institution', 'email', 'whatsapp', 'message']) f[k] = String((req.body || {})[k] || '').trim();
+  if (req.body.website) return res.redirect(req.app.locals.url(`/layanan/${type}?sent=1`)); // honeypot
+  const errors = [];
   if (!f.name || f.name.length > 100) errors.push('Nama wajib diisi (maks. 100 karakter).');
   if (f.institution.length > 150) errors.push('Instansi terlalu panjang.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email) || f.email.length > 200) errors.push('Email tidak valid.');
-  if (f.phone.length > 30) errors.push('Nomor telepon terlalu panjang.');
-  if (!['Kantor', ...names].includes(f.destination)) errors.push('Pilih tujuan kunjungan.');
-  if (f.visit_date && !/^\d{4}-\d{2}-\d{2}$/.test(f.visit_date)) errors.push('Tanggal tidak valid.');
-  if (f.purpose.length < 10 || f.purpose.length > 3000) errors.push('Tujuan kunjungan harus 10–3000 karakter.');
-  if (errors.length) return res.status(400).render('kunjungan', { title: 'Kunjungan', sent: false, errors, form: f, khdtk: names });
-  await db.query('INSERT INTO visit_requests(name,institution,email,phone,destination,visit_date,purpose) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-    [f.name, f.institution, f.email, f.phone, f.destination, f.visit_date || null, f.purpose]);
-  res.redirect(req.app.locals.url('/kunjungan?sent=1'));
+  if (!/^[0-9+\-\s()]{8,20}$/.test(f.whatsapp)) errors.push('No. Whatsapp tidak valid (8–20 angka, boleh diawali +).');
+  if (f.message.length < 10 || f.message.length > 5000) errors.push(`${svc.msg} harus 10–5000 karakter.`);
+  let letter = null;
+  if (svc.letter) {
+    if (req.uploadError) errors.push(req.uploadError);
+    else if (!req.file) errors.push('Surat wajib diunggah (PDF, JPG, PNG, DOC, DOCX; maks. 5 MB).');
+    else { try { letter = saveLetter(req.file); } catch (e) { errors.push(e.message); } }
+  }
+  if (errors.length) { if (letter) removeFile('letters', letter.name); return serviceView(res.status(400), type, { errors, form: f }); }
+  await db.query('INSERT INTO service_requests(type,name,institution,email,whatsapp,message,letter_file,letter_name) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+    [type, f.name, f.institution, f.email, f.whatsapp, f.message, letter ? letter.name : '', letter ? letter.original : '']);
+  res.redirect(req.app.locals.url(`/layanan/${type}?sent=1`));
 }));
 
 module.exports = router;

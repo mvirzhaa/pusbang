@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="section container"><p><a href="<%= url('/fokus') %>">← Fokus</a></p>
+  <h1><%= f.label %></h1>
+  <% if (!rows.length) { %><p class="muted">Belum ada data.</p><% } else { %>
+  <div class="scroll"><table class="table pubtable">
+    <tr><th class="num">No</th><th>Judul</th><th class="yr">Tahun</th></tr>
+    <% rows.forEach((r, i) => { %><tr><td class="num"><%= i + 1 %></td><td><%= r.title %></td><td class="yr"><%= r.year %></td></tr><% }) %>
+  </table></div>
+  <% } %>
+</section>
+<%- include('partials/footer') %>

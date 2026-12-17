@@ -1,0 +1,18 @@
+<%- include('partials/header') %>
+<section class="section container two-col"><div><p><a href="<%= url('/layanan') %>">← Layanan</a></p><h1><%= svc.label %></h1><p><%= svc.intro %></p>
+  <p><%= site.address %></p><p><a href="mailto:<%= site.email %>"><%= site.email %></a> · <%= site.phone %></p></div>
+  <div>
+    <% if (sent) { %><div class="alert ok">Terima kasih! <%= type === 'pengaduan' ? 'Pengaduan' : 'Data' %> Anda sudah kami terima.</div><% } %>
+    <% if (errors.length) { %><div class="alert err"><ul><% errors.forEach(e => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <form method="post" action="<%= url('/layanan/' + type) %>" class="form" <%- svc.letter ? 'enctype="multipart/form-data"' : '' %>>
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label>Nama *<input name="name" required maxlength="100" value="<%= form.name || '' %>"></label>
+      <label>Instansi<input name="institution" maxlength="150" value="<%= form.institution || '' %>"></label>
+      <label>Email *<input type="email" name="email" required maxlength="200" value="<%= form.email || '' %>"></label>
+      <label>No. Whatsapp *<input type="tel" name="whatsapp" required maxlength="20" placeholder="mis. 081234567890" value="<%= form.whatsapp || '' %>"></label>
+      <label><%= svc.msg %> *<textarea name="message" rows="5" required minlength="10" maxlength="5000"><%= form.message || '' %></textarea></label>
+      <% if (svc.letter) { %><label>Unggah surat *<input type="file" name="letter" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"><span class="inline">PDF, JPG, PNG, DOC, atau DOCX; maksimal 5 MB.</span></label><% } %>
+      <button class="btn" type="submit">Kirim</button>
+    </form></div></section>
+<%- include('partials/footer') %>

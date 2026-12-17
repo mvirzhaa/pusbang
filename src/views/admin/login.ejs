@@ -5,5 +5,10 @@
     <input type="hidden" name="_csrf" value="<%= csrf %>">
     <label>Username<input name="username" required autofocus autocomplete="username"></label>
     <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+    <div class="captcha">
+      <img src="<%= url('/admin/captcha.svg') %>" alt="Kode captcha" width="170" height="54" id="captcha-img">
+      <a href="<%= url('/admin/login') %>" class="muted" id="captcha-refresh" title="Muat kode baru">↻ Kode baru</a>
+    </div>
+    <label>Ketik kode pada gambar<input name="captcha" required autocomplete="off" autocapitalize="characters" maxlength="8" inputmode="text" spellcheck="false"></label>
     <button class="btn" type="submit">Masuk</button></form></div>
 <%- include('../partials/admin-foot') %>

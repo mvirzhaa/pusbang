@@ -16,6 +16,12 @@ Publikasi (kategori, unduh, pagination), Kunjungan (formulir pengajuan), tautan 
 
 **Peta KHDTK:** setiap KHDTK punya latitude/longitude. Di admin (form KHDTK) titik ditentukan dengan klik/seret penanda pada peta, atau mengetik koordinat. Di web, peta sebaran semua KHDTK tampil di Beranda dan halaman KHDTK (klik penanda → ringkasan → detail), dan halaman detail menampilkan peta titiknya. Peta memakai Leaflet (sudah disertakan di `public/vendor/leaflet`) dengan tile OpenStreetMap, sehingga browser pengunjung perlu akses ke `tile.openstreetmap.org`.
 
+**Fokus:** menu dropdown dengan 3 halaman (Perencanaan dan Formulasi, Fasilitasi Penerapan, Laboratorium), masing-masing tabel No, Judul, Tahun. Diisi di Admin → Fokus (No otomatis berurutan).
+
+**Layanan:** menu dropdown berisi Buku Tamu, Kunjungan, Permohonan Data, Pengaduan (formulir: nama, instansi, email, No. Whatsapp, keperluan/isi pengaduan; Kunjungan dan Permohonan Data wajib melampirkan surat, maks. 5 MB), dan Infografis (gambar yang diunggah admin; tampil juga di Beranda). Pengiriman masuk ke Admin → Layanan (cari, filter status, ubah status, unduh surat). Surat disimpan di `uploads/letters/` dan hanya bisa diunduh admin/editor.
+
+**Login admin:** memakai captcha teks buatan sendiri (tanpa layanan eksternal), berlaku 10 menit dan sekali pakai per percobaan.
+
 **Hak akses:** `admin` = penuh. `editor` = tambah/ubah konten, tidak bisa menghapus, mengubah pengaturan, atau mengelola pengguna.
 
 **Gambar:** setiap unggahan gambar otomatis diperkecil (maks. lebar 1600 px) dan dikompres (JPEG), dengan pilihan potong

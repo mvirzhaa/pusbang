@@ -1,0 +1,8 @@
+<%- include('partials/header') %>
+<section class="section container"><h1>Layanan</h1>
+  <div class="grid">
+    <% Object.entries(LAYANAN).forEach(([slug, l]) => { %><a class="card" href="<%= url('/layanan/' + slug) %>"><h3><%= l.label %></h3><p class="muted"><%= l.intro %></p></a><% }) %>
+    <a class="card" href="<%= url('/layanan/infografis') %>"><h3>Infografis</h3><p class="muted">Kumpulan infografis Pusbang Mitigasi.</p></a>
+  </div>
+</section>
+<%- include('partials/footer') %>

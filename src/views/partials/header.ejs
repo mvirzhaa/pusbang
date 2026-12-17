@@ -25,9 +25,25 @@
           <a href="<%= url('/profil/pimpinan') %>" class="<%= path === '/profil/pimpinan' ? 'active' : '' %>">Profil Pimpinan</a>
         </div>
       </div>
-      <% [['/khdtk', 'KHDTK'], ['/berita', 'Berita'], ['/galeri', 'Galeri'], ['/publikasi', 'Publikasi'], ['/kunjungan', 'Kunjungan']].forEach(l => { %>
-        <a href="<%= url(l[0]) %>" class="<%= on(l[0]) ? 'active' : '' %>"><%= l[1] %></a>
-      <% }) %>
+      <a href="<%= url('/khdtk') %>" class="<%= on('/khdtk') ? 'active' : '' %>">KHDTK</a>
+      <div class="dd">
+        <a href="<%= url('/fokus') %>" class="dd-btn <%= on('/fokus') ? 'active' : '' %>" aria-haspopup="true">Fokus <span aria-hidden="true">▾</span></a>
+        <div class="dd-menu">
+          <a href="<%= url('/fokus/perencanaan-formulasi') %>" class="<%= path === '/fokus/perencanaan-formulasi' ? 'active' : '' %>">Perencanaan dan Formulasi</a>
+          <a href="<%= url('/fokus/fasilitasi-penerapan') %>" class="<%= path === '/fokus/fasilitasi-penerapan' ? 'active' : '' %>">Fasilitasi Penerapan</a>
+          <a href="<%= url('/fokus/laboratorium') %>" class="<%= path === '/fokus/laboratorium' ? 'active' : '' %>">Laboratorium</a>
+        </div>
+      </div>
+      <a href="<%= url('/berita') %>" class="<%= on('/berita') ? 'active' : '' %>">Berita</a>
+      <a href="<%= url('/galeri') %>" class="<%= on('/galeri') ? 'active' : '' %>">Galeri</a>
+      <a href="<%= url('/publikasi') %>" class="<%= on('/publikasi') ? 'active' : '' %>">Publikasi</a>
+      <div class="dd">
+        <a href="<%= url('/layanan') %>" class="dd-btn <%= on('/layanan') ? 'active' : '' %>" aria-haspopup="true">Layanan <span aria-hidden="true">▾</span></a>
+        <div class="dd-menu">
+          <% [['buku-tamu','Buku Tamu'],['kunjungan','Kunjungan'],['permohonan-data','Permohonan Data'],['pengaduan','Pengaduan'],['infografis','Infografis']].forEach(l => { %>
+          <a href="<%= url('/layanan/' + l[0]) %>" class="<%= path === '/layanan/' + l[0] ? 'active' : '' %>"><%= l[1] %></a><% }) %>
+        </div>
+      </div>
       <a class="btn small" href="<%= url('/simiti') %>" target="_blank" rel="noopener">SIMITI</a>
       <a class="search-toggle" href="<%= url('/cari') %>" aria-label="Cari" title="Cari" data-search-toggle><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></a>
     </nav>

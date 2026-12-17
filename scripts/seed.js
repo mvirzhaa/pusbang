@@ -46,6 +46,11 @@ const lorem = '[Placeholder] Isi artikel contoh. Ganti dengan konten resmi melal
     for (const [i, [t, c]] of rows.entries())
       await pool.query('INSERT INTO articles(slug,title,category,excerpt,body) VALUES ($1,$2,$3,$4,$5)', ['contoh-berita-' + (i + 1), t, c, 'Ringkasan contoh.', lorem]);
   }
+  for (const [t, n] of [['focus_perencanaan', 'Perencanaan dan Formulasi'], ['focus_fasilitasi', 'Fasilitasi Penerapan'], ['focus_laboratorium', 'Laboratorium']]) {
+    if (await empty(t))
+      for (const y of [2025, 2024])
+        await pool.query(`INSERT INTO ${t}(title,year) VALUES ($1,$2)`, [`[Placeholder] Contoh judul ${n} ${y}`, y]);
+  }
   if (await empty('events'))
     await pool.query("INSERT INTO events(title,event_date,location) VALUES ('[Placeholder] Agenda kegiatan', CURRENT_DATE + 7, 'Lokasi kegiatan')");
   if (await empty('publications'))

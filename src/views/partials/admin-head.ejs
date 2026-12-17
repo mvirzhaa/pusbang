@@ -10,7 +10,8 @@
      const sections = [
        ['profil', 'Profil', [['/profil-kantor', 'Profil Kantor'], ['/leaders', 'Profil Pimpinan']]],
        ['konten', 'Konten', ['banners','announcements','articles','article_categories','events','gallery','gallery_categories','publications','khdtk'].map(k => ['/' + k, R[k].label])],
-       ['layanan', 'Layanan', [['/kunjungan', 'Pengajuan Kunjungan']]],
+       ['fokus', 'Fokus', [['/fokus-perencanaan', 'Perencanaan dan Formulasi'], ['/fokus-fasilitasi', 'Fasilitasi Penerapan'], ['/fokus-laboratorium', 'Laboratorium']]],
+       ['layanan', 'Layanan', [['/layanan/buku-tamu', 'Buku Tamu'], ['/layanan/kunjungan', 'Kunjungan'], ['/layanan/permohonan-data', 'Permohonan Data'], ['/layanan/pengaduan', 'Pengaduan'], ['/infografis', 'Infografis']]],
      ];
      if (role === 'admin') sections.push(['sistem', 'Sistem', [['/pengaturan', 'Pengaturan'], ['/pengguna', 'Pengguna']]]); %>
   <a href="<%= url('/admin') %>" class="<%= path === '/admin' || path === '/admin/' ? 'on' : '' %>">Dashboard</a>

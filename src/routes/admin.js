@@ -2,7 +2,10 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const db = require('../db');
-const { upload, saveImage, saveDoc, removeFile } = require('../uploads');
+const { upload, saveImage, saveDoc, removeFile, uploadDir } = require('../uploads');
+const captcha = require('../captcha');
+const path = require('path');
+const fs = require('fs');
 
 const PROVINCES = require('../provinces');
 const router = express.Router();
@@ -40,6 +43,18 @@ const R = {
     { name: 'name', label: 'Nama kategori', type: 'text', required: true }, { name: 'sort_order', label: 'Urutan', type: 'number' }] },
   gallery_categories: { label: 'Kategori Galeri', table: 'gallery_categories', order: 'sort_order, id', list: ['name', 'slug'], slugFrom: 'name', fields: [
     { name: 'name', label: 'Nama kategori', type: 'text', required: true }, { name: 'sort_order', label: 'Urutan', type: 'number' }] },
+  'fokus-perencanaan': { label: 'Perencanaan dan Formulasi', table: 'focus_perencanaan', order: 'year DESC, sort_order, id', list: ['title', 'year'], fields: [
+    { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'year', label: 'Tahun', type: 'number', required: true, min: 1900, max: 2100 },
+    { name: 'sort_order', label: 'Urutan (opsional, untuk tahun yang sama)', type: 'number' }] },
+  'fokus-fasilitasi': { label: 'Fasilitasi Penerapan', table: 'focus_fasilitasi', order: 'year DESC, sort_order, id', list: ['title', 'year'], fields: [
+    { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'year', label: 'Tahun', type: 'number', required: true, min: 1900, max: 2100 },
+    { name: 'sort_order', label: 'Urutan (opsional, untuk tahun yang sama)', type: 'number' }] },
+  'fokus-laboratorium': { label: 'Laboratorium', table: 'focus_laboratorium', order: 'year DESC, sort_order, id', list: ['title', 'year'], fields: [
+    { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'year', label: 'Tahun', type: 'number', required: true, min: 1900, max: 2100 },
+    { name: 'sort_order', label: 'Urutan (opsional, untuk tahun yang sama)', type: 'number' }] },
+  infografis: { label: 'Infografis', table: 'infographics', order: 'sort_order, id DESC', list: ['title', 'created_at'], fields: [
+    { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'image', label: 'Gambar infografis', type: 'image', required: true },
+    { name: 'caption', label: 'Keterangan (opsional)', type: 'textarea' }, { name: 'sort_order', label: 'Urutan (kecil tampil lebih dulu)', type: 'number' }] },
   events: { label: 'Agenda', table: 'events', order: 'event_date DESC, id DESC', list: ['title', 'event_date', 'location'], fields: [
     { name: 'title', label: 'Nama kegiatan', type: 'text', required: true }, { name: 'event_date', label: 'Tanggal', type: 'date', required: true },
     { name: 'location', label: 'Lokasi', type: 'text' }, { name: 'description', label: 'Keterangan', type: 'textarea' }] },
@@ -69,11 +84,20 @@ const officeKeys = [
 // ---------- Login ----------
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false,
   handler: (req, res) => res.status(429).render('admin/login', { title: 'Login', error: 'Terlalu banyak percobaan. Coba lagi nanti.' }) });
-router.get('/login', (req, res) => res.render('admin/login', { title: 'Login', error: null }));
+router.get('/captcha.svg', (req, res) => {
+  const c = captcha.generate();
+  req.session.cap = c.token;
+  res.set({ 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }).send(c.svg);
+});
+const loginView = (res, error, code = 200) => res.status(code).render('admin/login', { title: 'Login', error });
+router.get('/login', (req, res) => loginView(res, null));
 router.post('/login', loginLimiter, wrap(async (req, res) => {
+  const capOk = captcha.verify(req.session.cap, req.body.captcha);
+  delete req.session.cap; // satu kali pakai per percobaan
+  if (!capOk) return loginView(res, 'Kode captcha salah atau kedaluwarsa. Coba lagi.', 400);
   const { rows } = await db.query('SELECT * FROM admins WHERE username = $1', [String(req.body.username || '')]);
   const ok = rows[0] && await bcrypt.compare(String(req.body.password || ''), rows[0].password_hash);
-  if (!ok) return res.status(401).render('admin/login', { title: 'Login', error: 'Username atau password salah.' });
+  if (!ok) return loginView(res, 'Username atau password salah.', 401);
   req.session = { csrf: req.session.csrf, adminId: rows[0].id, adminName: rows[0].username, role: rows[0].role };
   res.redirect(req.app.locals.url('/admin'));
 }));
@@ -93,7 +117,7 @@ router.get('/', wrap(async (req, res) => {
   const n = async (t, w = '') => (await db.query(`SELECT count(*)::int n FROM ${t} ${w}`)).rows[0].n;
   res.render('admin/dashboard', { title: 'Dashboard', c: {
     articles: await n('articles'), gallery: await n('gallery'), publications: await n('publications'), khdtk: await n('khdtk'),
-    newVisits: await n('visit_requests', "WHERE status = 'baru'"),
+    newVisits: await n('service_requests', "WHERE status = 'baru'"),
     views30: (await db.query("SELECT COALESCE(sum(count),0)::int n FROM page_views WHERE day > CURRENT_DATE - 30")).rows[0].n } });
 }));
 
@@ -130,32 +154,46 @@ for (const [slug, pg] of Object.entries(settingPages)) {
   }));
 }
 
-// ---------- Pengajuan kunjungan ----------
-router.get('/kunjungan', wrap(async (req, res) => {
-  const params = [], where = [];
+// ---------- Permintaan layanan (buku tamu, kunjungan, permohonan data, pengaduan) ----------
+const SERVICE = {
+  'buku-tamu': { label: 'Buku Tamu', msg: 'Keperluan', letter: false },
+  kunjungan: { label: 'Kunjungan', msg: 'Keperluan', letter: true },
+  'permohonan-data': { label: 'Permohonan Data', msg: 'Keperluan', letter: true },
+  pengaduan: { label: 'Pengaduan', msg: 'Isi pengaduan', letter: false },
+};
+const SVC = Object.keys(SERVICE).join('|');
+router.get('/kunjungan', (req, res) => res.redirect(req.app.locals.url('/admin/layanan/kunjungan')));
+router.get(`/layanan/:type(${SVC})`, wrap(async (req, res) => {
+  const type = req.params.type, params = [type], where = ['type = $1'];
   const q = String(req.query.q || '').trim().slice(0, 100);
-  if (q) { params.push(ilike(q)); where.push('(' + ['name', 'institution', 'email', 'phone', 'destination', 'purpose', 'status', 'visit_date', 'created_at'].map(c => `${c}::text ILIKE $1`).join(' OR ') + ')'); }
+  if (q) { params.push(ilike(q)); where.push('(' + ['name', 'institution', 'email', 'whatsapp', 'message', 'status', 'created_at'].map(c => `${c}::text ILIKE $${params.length}`).join(' OR ') + ')'); }
   const status = ['baru', 'diproses', 'selesai'].includes(req.query.status) ? req.query.status : '';
   if (status) { params.push(status); where.push(`status = $${params.length}`); }
-  const dest = String(req.query.tujuan || '').slice(0, 200);
-  if (dest) { params.push(dest); where.push(`destination = $${params.length}`); }
   const dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
-  const sort = { created_at: 'created_at', visit_date: 'visit_date', name: 'name', status: 'status' }[req.query.sort] || 'created_at';
-  const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
-  const total = (await db.query(`SELECT count(*)::int n FROM visit_requests ${W}`, params)).rows[0].n;
+  const sort = { created_at: 'created_at', name: 'name', institution: 'institution', status: 'status' }[req.query.sort] || 'created_at';
+  const W = 'WHERE ' + where.join(' AND ');
+  const total = (await db.query(`SELECT count(*)::int n FROM service_requests ${W}`, params)).rows[0].n;
   const pg = pageInfo(req, total);
-  const rows = (await db.query(`SELECT * FROM visit_requests ${W} ORDER BY ${sort} ${dir} NULLS LAST, id DESC LIMIT ${pg.per} OFFSET ${pg.offset}`, params)).rows;
-  const dests = (await db.query('SELECT DISTINCT destination FROM visit_requests ORDER BY destination')).rows.map(r => r.destination);
-  res.render('admin/visits', { title: 'Pengajuan Kunjungan', rows, pg, q, status, dest, dests, sort, dir: dir.toLowerCase(), PER_OPTIONS,
-    qs: makeQs(req, k => ['q', 'per', 'sort', 'dir', 'page', 'status', 'tujuan'].includes(k)) });
+  const rows = (await db.query(`SELECT * FROM service_requests ${W} ORDER BY ${sort} ${dir}, id DESC LIMIT ${pg.per} OFFSET ${pg.offset}`, params)).rows;
+  res.render('admin/service', { title: SERVICE[type].label, type, svc: SERVICE[type], rows, pg, q, status, sort, dir: dir.toLowerCase(), PER_OPTIONS,
+    qs: makeQs(req, k => ['q', 'per', 'sort', 'dir', 'page', 'status'].includes(k)) });
 }));
-router.post('/kunjungan/:id/status', wrap(async (req, res) => {
-  if (['baru', 'diproses', 'selesai'].includes(req.body.status))
-    await db.query('UPDATE visit_requests SET status = $1 WHERE id = $2', [req.body.status, Number(req.params.id) || 0]);
-  res.redirect(req.app.locals.url('/admin/kunjungan'));
+router.get('/layanan/:id(\\d+)/surat', wrap(async (req, res, next) => {
+  const r = (await db.query("SELECT letter_file, letter_name FROM service_requests WHERE id = $1 AND letter_file <> ''", [Number(req.params.id)])).rows[0];
+  const file = r && path.join(uploadDir, 'letters', path.basename(r.letter_file));
+  if (!r || !fs.existsSync(file)) return next();
+  res.download(file, r.letter_name || r.letter_file);
 }));
-router.post('/kunjungan/:id/hapus', onlyAdmin, wrap(async (req, res) => {
-  await db.query('DELETE FROM visit_requests WHERE id = $1', [Number(req.params.id) || 0]); res.redirect(req.app.locals.url('/admin/kunjungan'));
+router.post('/layanan/:id(\\d+)/status', wrap(async (req, res) => {
+  const row = (await db.query('SELECT type FROM service_requests WHERE id = $1', [Number(req.params.id)])).rows[0];
+  if (row && ['baru', 'diproses', 'selesai'].includes(req.body.status))
+    await db.query('UPDATE service_requests SET status = $1 WHERE id = $2', [req.body.status, Number(req.params.id)]);
+  res.redirect(req.get('referer') && /\/admin\/layanan\//.test(req.get('referer')) ? new URL(req.get('referer')).pathname + new URL(req.get('referer')).search : req.app.locals.url('/admin/layanan/' + (row ? row.type : 'kunjungan')));
+}));
+router.post('/layanan/:id(\\d+)/hapus', onlyAdmin, wrap(async (req, res) => {
+  const row = (await db.query('DELETE FROM service_requests WHERE id = $1 RETURNING type, letter_file', [Number(req.params.id)])).rows[0];
+  if (row && row.letter_file) removeFile('letters', row.letter_file);
+  res.redirect(req.app.locals.url('/admin/layanan/' + (row ? row.type : 'kunjungan')));
 }));
 
 // ---------- Pengguna (admin) ----------
@@ -300,6 +338,7 @@ router.post(`/:key(${KEYS})/simpan`, cfgOr404, upload.any(), csrfOk, wrap(async 
         if (!/^image\//.test(file.mimetype)) { errors.push(`${f.label}: harus berupa gambar.`); continue; }
         try { cols.push(f.name); vals.push(await saveImage(file, body['crop_' + f.name])); if (old && old[f.name]) toRemove.push(['images', old[f.name]]); }
         catch { cols.pop(); errors.push(`${f.label}: gambar tidak dapat diproses.`); }
+      } else if (f.required && !(old && old[f.name] && !body['remove_' + f.name])) { errors.push(`${f.label} wajib diunggah.`); continue;
       } else if (body['remove_' + f.name] && old) { cols.push(f.name); vals.push(''); if (old[f.name]) toRemove.push(['images', old[f.name]]); }
       continue;
     }
@@ -313,7 +352,12 @@ router.post(`/:key(${KEYS})/simpan`, cfgOr404, upload.any(), csrfOk, wrap(async 
     }
     cols.push(f.name);
     if (f.type === 'checkbox') vals.push(body[f.name] === 'on');
-    else if (f.type === 'number') vals.push(raw === '' ? 0 : parseInt(raw, 10) || 0);
+    else if (f.type === 'number') {
+      const n = raw === '' ? 0 : parseInt(raw, 10);
+      if (f.required && raw === '') errors.push(`${f.label} wajib diisi.`);
+      if (raw !== '' && (!Number.isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max))) errors.push(`${f.label}: angka tidak valid.`);
+      vals.push(Number.isFinite(n) ? n : 0);
+    }
     else if (f.type === 'date') { if (raw && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) errors.push(`${f.label}: tanggal tidak valid.`); vals.push(raw || (f.name === 'published_at' ? new Date().toISOString().slice(0, 10) : null)); }
     else if (f.nullable) vals.push(raw ? Number(raw) || null : null);
     else {

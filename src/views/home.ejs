@@ -36,6 +36,9 @@
   <% if (!gallery.length) { %><p class="muted">Belum ada dokumentasi.</p><% } %>
   <div class="grid small"><% gallery.forEach(g => { %><%- include('partials/gallery-item', { g }) %><% }) %></div>
   <p><a href="<%= url('/galeri') %>">Semua galeri →</a></p></div></section>
+<% if (infographics.length) { %><section class="section container"><h2>Infografis</h2>
+  <div class="grid small"><% infographics.forEach(g => { %><%- include('partials/gallery-item', { g: Object.assign({}, g, { kind: 'foto' }) }) %><% }) %></div>
+  <p><a href="<%= url('/layanan/infografis') %>">Semua infografis →</a></p></section><% } %>
 <section class="section container two-col"><div><h2>Publikasi Terbaru</h2>
   <% pubs.forEach(p => { %><div class="row"><div><strong><%= p.title %></strong><br><span class="muted"><%= p.category %></span></div>
     <% if (p.file_name) { %><a class="btn small" href="<%= url('/publikasi/' + p.id + '/unduh') %>">Unduh</a><% } %></div><% }) %>
@@ -43,5 +46,5 @@
   <div><h2>Media Sosial</h2><p>Ikuti kegiatan kami:</p>
     <p><% let any = false; [['instagram_url','Instagram'],['youtube_url','YouTube'],['facebook_url','Facebook'],['x_url','X']].forEach(s => { if (/^https?:\/\//.test(site[s[0]] || '')) { any = true; %><a class="btn small" href="<%= site[s[0]] %>" target="_blank" rel="noopener"><%= s[1] %></a> <% } }) %>
     <% if (!any) { %><span class="muted">Tautan media sosial diisi di Admin → Pengaturan.</span><% } %></p>
-    <h3>Layanan</h3><p><a class="btn" href="<%= url('/kunjungan') %>">Ajukan Kunjungan</a> <a class="btn ghost" href="<%= url('/simiti') %>" target="_blank" rel="noopener">Buka SIMITI</a></p></div></section>
+    <h3>Layanan</h3><p><a class="btn" href="<%= url('/layanan/kunjungan') %>">Ajukan Kunjungan</a> <a class="btn ghost" href="<%= url('/simiti') %>" target="_blank" rel="noopener">Buka SIMITI</a></p></div></section>
 <%- include('partials/footer') %>

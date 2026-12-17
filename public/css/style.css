@@ -170,3 +170,10 @@ mark{background:#fff0a8;padding:0 2px;border-radius:2px}
 .sb-sec[open] summary::after{transform:rotate(90deg)}
 .sb-sec summary:hover{background:#18362a;color:#fff}
 .sb-sec a{display:block;margin-left:6px}
+/* captcha */
+.captcha{display:flex;align-items:center;gap:12px}.captcha img{border:1px solid #c5d1c8;border-radius:8px;background:#fff}
+/* tabel Fokus */
+.pubtable{background:#fff;border:1px solid #e1e8e3;border-radius:var(--r);overflow:hidden}
+.pubtable th{background:var(--alt);font-size:.85rem;text-transform:uppercase;letter-spacing:.03em;color:var(--muted)}
+.pubtable .num{width:60px;text-align:right}.pubtable .yr{width:100px;text-align:center}
+.pubtable tr:last-child td{border-bottom:0}

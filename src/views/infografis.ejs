@@ -1,0 +1,6 @@
+<%- include('partials/header') %>
+<section class="section container"><p><a href="<%= url('/layanan') %>">← Layanan</a></p><h1>Infografis</h1>
+  <% if (!rows.length) { %><p class="muted">Belum ada infografis.</p><% } %>
+  <div class="grid"><% rows.forEach(r => { %><%- include('partials/gallery-item', { g: Object.assign({}, r, { kind: 'foto' }) }) %><% }) %></div>
+  <%- include('partials/pager') %></section>
+<%- include('partials/footer') %>
