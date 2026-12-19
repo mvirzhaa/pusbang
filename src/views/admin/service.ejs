@@ -10,6 +10,9 @@
   <label class="inline">Tampil <select name="per" data-autosubmit><% PER_OPTIONS.forEach(n => { %><option <%= pg.per === n ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
   <button class="btn small">Terapkan</button>
   <% if (q || status) { %><a href="<%= url('/admin/layanan/' + type) %>">Reset</a><% } %>
+  <span class="export">Unduh tabel:
+    <a class="btn small" href="<%= url('/admin/layanan/' + type + '/ekspor.xlsx' + qs({ page: null, per: null })) %>">Excel</a>
+    <a class="btn small" href="<%= url('/admin/layanan/' + type + '/ekspor.pdf' + qs({ page: null, per: null })) %>">PDF</a></span>
 </form>
 <% if (!rows.length) { %><p class="muted"><%= (q || status) ? 'Tidak ada data yang cocok.' : 'Belum ada data.' %></p><% } %>
 <% rows.forEach((m, i) => { const wa = String(m.whatsapp).replace(/[^0-9]/g, '').replace(/^0/, '62'); %>

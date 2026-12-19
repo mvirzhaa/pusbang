@@ -67,3 +67,9 @@ Tambah tabel/kolom baru dengan menambah file `migrations/002_*.sql` lalu `npm ru
 - Logo (ikon Kementerian Kehutanan, tanpa tulisan) ada di `public/img/logo.png`; ganti file itu bila perlu versi resolusi lebih tinggi.
 - Showcase media sosial berupa tautan (embed feed pihak ketiga belum ada).
 - Banner di beranda: yang tampil adalah banner aktif dengan urutan paling kecil (jika sama, yang terbaru).
+
+
+## Pembaruan terbaru
+- **Publikasi:** setiap publikasi punya gambar sampul (thumbnail) yang diunggah di admin; tampil di daftar Publikasi bersama kategori, tahun, dan judul.
+- **Ekspor layanan:** di Admin → Layanan (Buku Tamu, Kunjungan, Permohonan Data, Pengaduan) ada tombol *Unduh tabel* Excel (.xlsx) dan PDF, format landscape, semua kolom, mengikuti pencarian/filter yang aktif. Memerlukan `npm install` (paket `exceljs` dan `pdfkit`).
+- **Lokasi dan kontak kantor:** diisi di Admin → Profil → Profil Kantor (alamat, email, telepon, WhatsApp, jam layanan, tautan peta, latitude/longitude). Tampil di halaman Profil Kantor (dengan peta bila koordinat diisi), footer, dan halaman Layanan. Halaman Kontak & Alamat yang lama digabung ke sini. Jalankan `npm run migrate` (migrasi 007).

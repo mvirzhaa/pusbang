@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 
 const PROVINCES = require('../provinces');
+const exporter = require('../export');
 const router = express.Router();
 const wrap = fn => (req, res, next) => fn(req, res, next).catch(next);
 
@@ -66,6 +67,7 @@ const R = {
   publications: { label: 'Publikasi', table: 'publications', order: 'published_at DESC, id DESC', list: ['title', 'category', 'published_at', 'downloads'], fields: [
     { name: 'title', label: 'Judul', type: 'text', required: true }, { name: 'category', label: 'Kategori (mis. Laporan, Buku, Bahan Paparan)', type: 'text', required: true },
     { name: 'published_at', label: 'Tanggal', type: 'date' }, { name: 'description', label: 'Deskripsi', type: 'textarea' },
+    { name: 'cover', label: 'Gambar sampul / thumbnail (disarankan potret, mis. sampul buku)', type: 'image', crop: true },
     { name: 'file_name', label: 'Berkas (pdf/doc/xls/ppt/zip, maks. 25 MB)', type: 'file' }] },
 };
 const KEYS = Object.keys(R).join('|');
@@ -78,10 +80,9 @@ const settingKeys = [
 ];
 const officeKeys = [
   ['intro', 'Tentang Pusbang Mitigasi', 'textarea'], ['tusi', 'Tugas dan fungsi', 'textarea'], ['org_structure', 'Struktur organisasi', 'textarea'],
-];
-const contactKeys = [
-  ['address', 'Alamat kantor', 'textarea'], ['email', 'Email', 'text'], ['phone', 'Telepon kantor', 'text'], ['whatsapp', 'No. WhatsApp', 'text'],
-  ['office_hours', 'Jam layanan (mis. Senin–Jumat, 08.00–16.00 WIB)', 'text'], ['map_url', 'Tautan peta kantor (https://…)', 'text'],
+  ['address', 'Alamat kantor (lokasi)', 'textarea'], ['email', 'Email', 'text'], ['phone', 'Telepon kantor', 'text'], ['whatsapp', 'No. WhatsApp', 'text'],
+  ['office_hours', 'Jam layanan (mis. Senin–Jumat, 08.00–16.00 WIB)', 'text'], ['map_url', 'Tautan peta kantor (https://…, mis. dari Google Maps)', 'text'],
+  ['office_lat', 'Latitude kantor (mis. -6.5944, untuk peta di halaman Profil Kantor)', 'text'], ['office_lng', 'Longitude kantor (mis. 106.7892)', 'text'],
 ];
 
 // ---------- Login ----------
@@ -146,7 +147,6 @@ router.get('/statistik', wrap(async (req, res) => {
 const settingPages = {
   pengaturan: { title: 'Pengaturan Situs', keys: settingKeys },
   'profil-kantor': { title: 'Profil Kantor', keys: officeKeys },
-  'kontak': { title: 'Kontak & Alamat', keys: contactKeys },
 };
 for (const [slug, pg] of Object.entries(settingPages)) {
   router.get('/' + slug, onlyAdmin, (req, res) => res.render('admin/settings', { title: pg.title, action: slug, keys: pg.keys, saved: req.query.saved === '1' }));
@@ -167,21 +167,39 @@ const SERVICE = {
   pengaduan: { label: 'Pengaduan', msg: 'Isi pengaduan', letter: false },
 };
 const SVC = Object.keys(SERVICE).join('|');
+router.get('/kontak', (req, res) => res.redirect(req.app.locals.url('/admin/profil-kantor')));
 router.get('/kunjungan', (req, res) => res.redirect(req.app.locals.url('/admin/layanan/kunjungan')));
-router.get(`/layanan/:type(${SVC})`, wrap(async (req, res) => {
-  const type = req.params.type, params = [type], where = ['type = $1'];
-  const q = String(req.query.q || '').trim().slice(0, 100);
+// Filter daftar layanan (dipakai tampilan dan ekspor)
+function serviceFilter(type, query) {
+  const params = [type], where = ['type = $1'];
+  const q = String(query.q || '').trim().slice(0, 100);
   if (q) { params.push(ilike(q)); where.push('(' + ['name', 'institution', 'email', 'whatsapp', 'message', 'status', 'created_at'].map(c => `${c}::text ILIKE $${params.length}`).join(' OR ') + ')'); }
-  const status = ['baru', 'diproses', 'selesai'].includes(req.query.status) ? req.query.status : '';
+  const status = ['baru', 'diproses', 'selesai'].includes(query.status) ? query.status : '';
   if (status) { params.push(status); where.push(`status = $${params.length}`); }
-  const dir = req.query.dir === 'asc' ? 'ASC' : 'DESC';
-  const sort = { created_at: 'created_at', name: 'name', institution: 'institution', status: 'status' }[req.query.sort] || 'created_at';
-  const W = 'WHERE ' + where.join(' AND ');
+  const dir = query.dir === 'asc' ? 'ASC' : 'DESC';
+  const sort = { created_at: 'created_at', name: 'name', institution: 'institution', status: 'status' }[query.sort] || 'created_at';
+  return { params, q, status, dir, sort, W: 'WHERE ' + where.join(' AND ') };
+}
+router.get(`/layanan/:type(${SVC})`, wrap(async (req, res) => {
+  const type = req.params.type;
+  const { params, q, status, dir, sort, W } = serviceFilter(type, req.query);
   const total = (await db.query(`SELECT count(*)::int n FROM service_requests ${W}`, params)).rows[0].n;
   const pg = pageInfo(req, total);
   const rows = (await db.query(`SELECT * FROM service_requests ${W} ORDER BY ${sort} ${dir}, id DESC LIMIT ${pg.per} OFFSET ${pg.offset}`, params)).rows;
   res.render('admin/service', { title: SERVICE[type].label, type, svc: SERVICE[type], rows, pg, q, status, sort, dir: dir.toLowerCase(), PER_OPTIONS,
     qs: makeQs(req, k => ['q', 'per', 'sort', 'dir', 'page', 'status'].includes(k)) });
+}));
+// Unduh tabel (semua baris yang cocok dengan pencarian/filter, tanpa paging) sebagai Excel atau PDF landscape
+router.get(`/layanan/:type(${SVC})/ekspor.:fmt(xlsx|pdf)`, wrap(async (req, res) => {
+  const { type, fmt } = req.params, svc = SERVICE[type];
+  const { params, q, status, dir, sort, W } = serviceFilter(type, req.query);
+  const rows = (await db.query(`SELECT * FROM service_requests ${W} ORDER BY ${sort} ${dir}, id DESC`, params)).rows;
+  const stamp = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'long', timeStyle: 'short' });
+  const meta = `Diunduh ${stamp} WIB · ${rows.length} data` + (status ? ` · status: ${status}` : '') + (q ? ` · pencarian: "${q}"` : '');
+  const file = `${type}-${new Date().toISOString().slice(0, 10)}.${fmt}`;
+  const buf = fmt === 'xlsx' ? await exporter.toXlsx(svc, rows, meta) : await exporter.toPdf(svc, rows, meta);
+  res.set({ 'Content-Type': fmt === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/pdf',
+    'Content-Disposition': `attachment; filename="${file}"`, 'Cache-Control': 'no-store' }).send(Buffer.from(buf));
 }));
 router.get('/layanan/:id(\\d+)/surat', wrap(async (req, res, next) => {
   const r = (await db.query("SELECT letter_file, letter_name FROM service_requests WHERE id = $1 AND letter_file <> ''", [Number(req.params.id)])).rows[0];

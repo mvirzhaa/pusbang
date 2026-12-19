@@ -2,7 +2,18 @@
 <section class="section container"><h1>Publikasi dan Unduhan</h1>
   <p><a class="tag <%= !cat ? 'on' : '' %>" href="<%= url('/publikasi') %>">Semua</a> <% cats.forEach(c => { %><a class="tag <%= cat === c ? 'on' : '' %>" href="<%= url('/publikasi?kategori=' + encodeURIComponent(c)) %>"><%= c %></a> <% }) %></p>
   <% if (!rows.length) { %><p class="muted">Belum ada publikasi.</p><% } %>
-  <% rows.forEach(p => { %><div class="row"><div><strong><%= p.title %></strong><br><span class="muted"><%= p.category %> · <%= new Date(p.published_at).toLocaleDateString('id-ID', { dateStyle: 'long' }) %> · <%= p.downloads %>× diunduh</span><br><%= p.description %></div>
-    <% if (p.file_name) { %><a class="btn small" href="<%= url('/publikasi/' + p.id + '/unduh') %>">Unduh</a><% } %></div><% }) %>
+  <div class="publist"><% rows.forEach(p => { const yr = new Date(p.published_at).getFullYear(); %>
+    <article class="pub">
+      <% if (p.file_name) { %><a class="pubthumb" href="<%= url('/publikasi/' + p.id + '/unduh') %>" aria-label="Unduh <%= p.title %>"><% } else { %><div class="pubthumb"><% } %>
+        <% if (p.cover) { %><img src="<%= url('/uploads/images/' + p.cover) %>" alt="Sampul <%= p.title %>" loading="lazy"><% } else { %><div class="ph" aria-hidden="true">📄</div><% } %>
+      <% if (p.file_name) { %></a><% } else { %></div><% } %>
+      <div class="pubbody">
+        <div class="pubmeta"><span><%= p.category %></span><span><%= yr %></span></div>
+        <h3><%= p.title %></h3>
+        <% if (p.description) { %><p><%= p.description %></p><% } %>
+        <p class="muted small"><%= new Date(p.published_at).toLocaleDateString('id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' }) %> · <%= p.downloads %>× diunduh</p>
+        <% if (p.file_name) { %><a class="btn small" href="<%= url('/publikasi/' + p.id + '/unduh') %>">Unduh</a><% } %>
+      </div>
+    </article><% }) %></div>
   <%- include('partials/pager') %></section>
 <%- include('partials/footer') %>
